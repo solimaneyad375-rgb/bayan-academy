@@ -1,0 +1,27 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.*
+
+# Next.js build output
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases & backups
+prisma/*.db
+prisma/*.db-journal
+*.sqlite
+*.sqlite3
+
+# Deployment & OS
+.vercel
+.DS_Store
+Thumbs.db
