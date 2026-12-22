@@ -1,85 +1,145 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { NextRequest, NextResponse } from "next/server";
+import { OtpPurpose, UserStatus } from "@prisma/client";
+import { db } from "@/lib/db";
 import {
-  getDashboardRouteForRole,
-  isStaffRole,
-  setSessionCookie,
+  attachSessionCookie,
+  getHomeRouteForRole,
+  hashPassword,
+  signSessionToken,
   verifyPassword,
 } from "@/lib/auth";
+import { createAndSendOtp } from "@/lib/otp";
+import { checkAndIncrementRateLimit } from "@/lib/rate-limit";
+import {
+  getClientIp,
+  loginSchema,
+  maskPhone,
+  normalizeEgyptPhone,
+} from "@/lib/validation";
 
-export async function POST(req: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.json();
-    const identifier = String(body.identifier || body.email || "").trim();
-    const password = String(body.password || "");
+    const ipAddress = getClientIp(request);
+    const body = await request.json().catch(() => null);
+    const parsed = loginSchema.safeParse(body);
 
-    if (!identifier || !password) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "يرجى إدخال البريد الإلكتروني أو رقم الملف وكلمة المرور." },
+        { error: parsed.error.issues[0]?.message || "البيانات غير مكتملة" },
         { status: 400 }
       );
     }
 
-    let user = await prisma.user.findUnique({
-      where: { email: identifier.toLowerCase() },
-      include: { candidateProfile: true },
-    });
+    const rate = await checkAndIncrementRateLimit(`login_ip:${ipAddress}`, 25, 15 * 60);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "محاولات دخول متكررة. يرجى الانتظار قليلًا ثم المحاولة مجددًا." },
+        { status: 429 }
+      );
+    }
 
-    if (!user) {
-      const byFile = await prisma.candidateProfile.findUnique({
-        where: { fileNumber: identifier.toUpperCase() },
-        include: { user: { include: { candidateProfile: true } } },
+    const rawIdentifier = parsed.data.phoneOrEmail.trim();
+    const normalizedPhone = normalizeEgyptPhone(rawIdentifier);
+
+    const user = normalizedPhone
+      ? await db.user.findUnique({ where: { phone: normalizedPhone } })
+      : await db.user.findFirst({
+          where: { email: rawIdentifier.toLowerCase() },
+        });
+
+    if (!user || !user.isActive || user.status === UserStatus.SUSPENDED) {
+      await db.auditLog.create({
+        data: {
+          action: "LOGIN",
+          phone: normalizedPhone || rawIdentifier,
+          ipAddress,
+          outcome: "USER_NOT_FOUND",
+        },
       });
-      if (byFile) {
-        user = byFile.user;
-      }
-    }
-
-    if (!user) {
       return NextResponse.json(
-        { error: "بيانات الدخول غير صحيحة. يرجى التحقق من البريد أو رقم الملف وكلمة المرور." },
+        { error: "رقم الموبايل أو كلمة السر غير صحيحة." },
         { status: 401 }
       );
     }
 
-    const valid = await verifyPassword(password, user.passwordHash);
-    if (!valid) {
+    const pwResult = await verifyPassword(parsed.data.password, user.passwordHash);
+    if (!pwResult.valid) {
+      await db.auditLog.create({
+        data: {
+          userId: user.id,
+          action: "LOGIN",
+          phone: user.phone,
+          ipAddress,
+          outcome: "INVALID_PASSWORD",
+        },
+      });
       return NextResponse.json(
-        { error: "بيانات الدخول غير صحيحة. يرجى التحقق من كلمة المرور." },
+        { error: "رقم الموبايل أو كلمة السر غير صحيحة." },
         { status: 401 }
       );
     }
 
-    if (!user.isActive) {
-      return NextResponse.json(
-        { error: "حسابك غير مفعّل حاليًا. يرجى التواصل مع إدارة الأكاديمية." },
-        { status: 403 }
-      );
+    // Transparently upgrade bcryptjs hashes to argon2id
+    if (pwResult.needsRehash) {
+      const upgradedHash = await hashPassword(parsed.data.password);
+      await db.user.update({
+        where: { id: user.id },
+        data: { passwordHash: upgradedHash },
+      });
     }
 
-    // Role is read strictly from the authenticated database record — never from client input
-    await setSessionCookie({
-      userId: user.id,
-      email: user.email,
-      fullName: user.fullName,
+    // If signup was not yet verified via OTP, send OTP and guide directly to /verify
+    if (user.status === UserStatus.PENDING_VERIFICATION && user.phone) {
+      const otp = await createAndSendOtp({
+        phone: user.phone,
+        userId: user.id,
+        purpose: OtpPurpose.SIGNUP,
+        ipAddress,
+      });
+      return NextResponse.json({
+        ok: true,
+        requiresVerification: true,
+        phone: user.phone,
+        maskedPhone: maskPhone(user.phone),
+        sentAt: otp.sentAt.toISOString(),
+        ...(otp.devCode ? { devCode: otp.devCode } : {}),
+      });
+    }
+
+    // Rotate session (increment sessionVersion or fresh jti)
+    const token = await signSessionToken({
+      id: user.id,
       role: user.role,
-      candidateId: user.candidateProfile?.id,
+      sessionVersion: user.sessionVersion,
     });
 
-    return NextResponse.json({
+    await db.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "LOGIN",
+        phone: user.phone,
+        ipAddress,
+        outcome: "SUCCESS",
+      },
+    });
+
+    const redirectTo = getHomeRouteForRole(user.role);
+    const response = NextResponse.json({
+      ok: true,
+      redirectTo,
       user: {
         id: user.id,
         fullName: user.fullName,
-        email: user.email,
+        phone: user.phone,
         role: user.role,
-        isStaff: isStaffRole(user.role),
       },
-      redirectTo: getDashboardRouteForRole(user.role),
     });
-  } catch (err) {
-    console.error("Login error:", err);
+
+    return attachSessionCookie(response, token);
+  } catch (error) {
+    console.error("[LOGIN ERROR]", error);
     return NextResponse.json(
-      { error: "تعذر إتمام تسجيل الدخول حاليًا." },
+      { error: "حدث خطأ أثناء تسجيل الدخول." },
       { status: 500 }
     );
   }

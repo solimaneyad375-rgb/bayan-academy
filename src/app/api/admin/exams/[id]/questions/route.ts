@@ -1,103 +1,135 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { QuestionType } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { canManageExams, getSession } from "@/lib/auth";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+const questionPayloadSchema = z.object({
+  questionId: z.string().optional(),
+  type: z.enum(["MCQ", "MULTIPLE_SELECT", "TRUE_FALSE", "ESSAY"]),
+  prompt: z.string().trim().min(3, "نص السؤال مطلوب"),
+  points: z.number().min(0.5).max(100),
+  options: z.array(z.object({ id: z.string(), text: z.string().trim().min(1) })).optional(),
+  correctOption: z.string().nullable().optional(),
+  correctOptions: z.array(z.string()).optional(),
+});
+
+const reorderSchema = z.object({
+  orderedIds: z.array(z.string().min(1)).min(1),
+});
 
 export async function POST(
-  req: Request,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session || !canManageExams(session.role)) {
-    return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+
+  const { id } = await context.params;
+  const body = await request.json().catch(() => null);
+
+  // Handle drag-and-drop reorder action if orderedIds is sent
+  if (body && Array.isArray(body.orderedIds)) {
+    const parsedOrder = reorderSchema.safeParse(body);
+    if (!parsedOrder.success) {
+      return NextResponse.json({ error: "ترتيب غير صالح" }, { status: 400 });
+    }
+    await db.$transaction(
+      parsedOrder.data.orderedIds.map((qid, idx) =>
+        db.question.updateMany({
+          where: { id: qid, examId: id },
+          data: { orderIndex: idx + 1 },
+        })
+      )
+    );
+    return NextResponse.json({ ok: true });
   }
 
-  const { id: examId } = await context.params;
-  const body = await req.json();
+  const parsed = questionPayloadSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "بيانات السؤال غير صالحة" },
+      { status: 400 }
+    );
+  }
 
-  const maxOrder = await prisma.question.aggregate({
-    where: { examId },
-    _max: { orderIndex: true },
-  });
-  const nextOrder = (maxOrder._max.orderIndex ?? 0) + 1;
+  const { questionId, type, prompt, points, options, correctOption, correctOptions } = parsed.data;
 
-  // Pull from Question Bank if bankQuestionId is provided
-  if (body.bankQuestionId) {
-    const bankQ = await prisma.bankQuestion.findUnique({
-      where: { id: String(body.bankQuestionId) },
-    });
-    if (!bankQ) {
-      return NextResponse.json({ error: "السؤال غير موجود في بنك الأسئلة" }, { status: 404 });
-    }
+  const optionsJson =
+    type === "TRUE_FALSE"
+      ? JSON.stringify([
+          { id: "صح", text: "صح" },
+          { id: "خطأ", text: "خطأ" },
+        ])
+      : type === "ESSAY"
+        ? "[]"
+        : JSON.stringify(options || []);
 
-    const question = await prisma.question.create({
+  const correctOpt =
+    type === "ESSAY" || type === "MULTIPLE_SELECT" ? null : correctOption ?? null;
+  const correctOptsJson =
+    type === "MULTIPLE_SELECT" && correctOptions ? JSON.stringify(correctOptions) : null;
+
+  if (questionId) {
+    const updated = await db.question.update({
+      where: { id: questionId },
       data: {
-        examId,
-        orderIndex: nextOrder,
-        type: bankQ.type,
-        prompt: bankQ.prompt,
-        optionsJson: bankQ.optionsJson,
-        correctOption: bankQ.correctOption,
-        points: bankQ.points,
-        category: bankQ.category,
+        type: type as QuestionType,
+        prompt,
+        points,
+        optionsJson,
+        correctOption: correctOpt,
+        correctOptionsJson: correctOptsJson,
       },
     });
-    return NextResponse.json({ question }, { status: 201 });
+    return NextResponse.json({ ok: true, question: updated });
   }
 
-  const type = (body.type as QuestionType) || QuestionType.MCQ;
-  const prompt = String(body.prompt || "").trim();
-  const points = Math.max(0.5, Number(body.points || (type === QuestionType.ESSAY ? 5 : type === QuestionType.TRUE_FALSE ? 1 : 2.5)));
-  const category = String(body.category || "طرق التدريس").trim();
-  const saveToBank = Boolean(body.saveToBank);
+  const maxOrder = await db.question.aggregate({
+    where: { examId: id },
+    _max: { orderIndex: true },
+  });
 
-  if (!prompt) {
-    return NextResponse.json({ error: "نص السؤال مطلوب" }, { status: 400 });
-  }
-
-  let optionsJson = "[]";
-  let correctOption: string | null = null;
-
-  if (type === QuestionType.MCQ) {
-    const options = Array.isArray(body.options) ? body.options : [];
-    if (options.length < 2) {
-      return NextResponse.json({ error: "يرجى إدخال خيارين على الأقل." }, { status: 400 });
-    }
-    optionsJson = JSON.stringify(options);
-    correctOption = String(body.correctOption || options[0].id);
-  } else if (type === QuestionType.TRUE_FALSE) {
-    optionsJson = JSON.stringify([
-      { id: "صح", text: "صح" },
-      { id: "خطأ", text: "خطأ" },
-    ]);
-    correctOption = body.correctOption === "خطأ" ? "خطأ" : "صح";
-  }
-
-  const question = await prisma.question.create({
+  const created = await db.question.create({
     data: {
-      examId,
-      orderIndex: nextOrder,
-      type,
+      examId: id,
+      orderIndex: (maxOrder._max.orderIndex ?? 0) + 1,
+      type: type as QuestionType,
       prompt,
-      optionsJson,
-      correctOption,
       points,
-      category,
+      optionsJson,
+      correctOption: correctOpt,
+      correctOptionsJson: correctOptsJson,
     },
   });
 
-  if (saveToBank) {
-    await prisma.bankQuestion.create({
-      data: {
-        type,
-        prompt,
-        optionsJson,
-        correctOption,
-        points,
-        category,
-      },
-    });
+  await db.exam.update({
+    where: { id },
+    data: {
+      totalQuestionsLimit: (maxOrder._max.orderIndex ?? 0) + 1,
+    },
+  });
+
+  return NextResponse.json({ ok: true, question: created });
+}
+
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+
+  const { id } = await context.params;
+  const { searchParams } = new URL(request.url);
+  const questionId = searchParams.get("questionId");
+  if (!questionId) {
+    return NextResponse.json({ error: "معرف السؤال مطلوب" }, { status: 400 });
   }
 
-  return NextResponse.json({ question }, { status: 201 });
+  await db.question.deleteMany({
+    where: { id: questionId, examId: id },
+  });
+
+  return NextResponse.json({ ok: true });
 }

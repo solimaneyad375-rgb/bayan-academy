@@ -1,87 +1,87 @@
-import { NextResponse } from "next/server";
-import { ExamStatus, QuestionType } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { canManageExams, getSession } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
+import { ExamStatus } from "@prisma/client";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
 
-export async function GET() {
-  const session = await getSession();
-  if (!session || !canManageExams(session.role)) {
-    return NextResponse.json({ error: "غير مصرح بالوصول إلى إدارة الامتحانات." }, { status: 403 });
-  }
+const createExamSchema = z.object({
+  title: z.string().trim().min(3, "عنوان الامتحان مطلوب"),
+  description: z.string().trim().optional().default(""),
+  durationMinutes: z.number().int().min(5).max(300).default(60),
+  passingScore: z.number().min(1).max(100).default(60),
+  duplicateFromId: z.string().optional(),
+});
 
-  const exams = await prisma.exam.findMany({
-    orderBy: { createdAt: "desc" },
-    include: {
-      questions: {
-        select: { type: true, points: true },
-      },
-      _count: {
-        select: { candidates: true, attempts: true },
-      },
-    },
-  });
-
-  return NextResponse.json({
-    exams: exams.map((e) => ({
-      id: e.id,
-      title: e.title,
-      shortTitle: e.shortTitle,
-      batchLabel: e.batchLabel,
-      description: e.description,
-      durationMinutes: e.durationMinutes,
-      passingScore: e.passingScore,
-      totalQuestionsLimit: e.totalQuestionsLimit,
-      openFrom: e.openFrom,
-      openUntil: e.openUntil,
-      shuffleQuestions: e.shuffleQuestions,
-      showResultImmediately: e.showResultImmediately,
-      singleAttemptLocked: e.singleAttemptLocked,
-      status: e.status,
-      publishedAt: e.publishedAt,
-      questionCount: e.questions.length,
-      totalPoints: Number(e.questions.reduce((s, q) => s + q.points, 0).toFixed(1)),
-      mcqCount: e.questions.filter((q) => q.type === QuestionType.MCQ).length,
-      tfCount: e.questions.filter((q) => q.type === QuestionType.TRUE_FALSE).length,
-      essayCount: e.questions.filter((q) => q.type === QuestionType.ESSAY).length,
-      candidateCount: e._count.candidates,
-      attemptCount: e._count.attempts,
-    })),
-  });
-}
-
-export async function POST(req: Request) {
-  const session = await getSession();
-  if (!session || !canManageExams(session.role)) {
+export async function POST(request: NextRequest) {
+  const admin = await requireAdmin();
+  if (!admin) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
 
-  const body = await req.json();
-  const title = String(body.title || "").trim();
-  const shortTitle = String(body.shortTitle || title).trim();
-  const batchLabel = String(body.batchLabel || "دفعة جديدة").trim();
-  const durationMinutes = Math.max(5, Number(body.durationMinutes || 60));
-  const passingScore = Math.max(1, Math.min(100, Number(body.passingScore || 60)));
-  const totalQuestionsLimit = Math.max(1, Number(body.totalQuestionsLimit || 40));
-
-  if (!title) {
-    return NextResponse.json({ error: "عنوان الامتحان مطلوب" }, { status: 400 });
+  const body = await request.json().catch(() => null);
+  const parsed = createExamSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "بيانات غير صالحة" },
+      { status: 400 }
+    );
   }
 
-  const exam = await prisma.exam.create({
+  const { duplicateFromId } = parsed.data;
+
+  if (duplicateFromId) {
+    const source = await db.exam.findUnique({
+      where: { id: duplicateFromId },
+      include: { questions: { orderBy: { orderIndex: "asc" } } },
+    });
+    if (!source) {
+      return NextResponse.json({ error: "الامتحان الأصلي غير موجود" }, { status: 404 });
+    }
+
+    const cloned = await db.exam.create({
+      data: {
+        title: `${source.title} (نسخة)`,
+        shortTitle: `${source.shortTitle} (نسخة)`,
+        batchLabel: source.batchLabel,
+        description: source.description,
+        durationMinutes: source.durationMinutes,
+        passingScore: source.passingScore,
+        totalQuestionsLimit: source.questions.length,
+        shuffleQuestions: source.shuffleQuestions,
+        showResultImmediately: true,
+        singleAttemptLocked: source.singleAttemptLocked,
+        status: ExamStatus.DRAFT,
+        questions: {
+          create: source.questions.map((q) => ({
+            orderIndex: q.orderIndex,
+            type: q.type,
+            prompt: q.prompt,
+            optionsJson: q.optionsJson,
+            correctOption: q.correctOption,
+            correctOptionsJson: q.correctOptionsJson,
+            points: q.points,
+            category: q.category,
+          })),
+        },
+      },
+    });
+
+    return NextResponse.json({ ok: true, id: cloned.id });
+  }
+
+  const exam = await db.exam.create({
     data: {
-      title,
-      shortTitle,
-      batchLabel,
-      description: String(body.description || ""),
-      durationMinutes,
-      passingScore,
-      totalQuestionsLimit,
-      shuffleQuestions: Boolean(body.shuffleQuestions ?? true),
-      showResultImmediately: Boolean(body.showResultImmediately ?? false),
+      title: parsed.data.title,
+      shortTitle: parsed.data.title.slice(0, 40),
+      batchLabel: "الدفعة الحالية",
+      description: parsed.data.description,
+      durationMinutes: parsed.data.durationMinutes,
+      passingScore: parsed.data.passingScore,
+      showResultImmediately: true,
       singleAttemptLocked: true,
       status: ExamStatus.DRAFT,
     },
   });
 
-  return NextResponse.json({ exam }, { status: 201 });
+  return NextResponse.json({ ok: true, id: exam.id });
 }

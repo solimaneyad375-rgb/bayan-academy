@@ -14,6 +14,23 @@ enum UserRole {
   CANDIDATE
 }
 
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum OtpPurpose {
+  SIGNUP
+  LOGIN
+}
+
 enum StudiedTafl {
   YES
   NO
@@ -37,11 +54,13 @@ enum ExamStatus {
 
 enum QuestionType {
   MCQ
+  MULTIPLE_SELECT
   TRUE_FALSE
   ESSAY
 }
 
 enum AttemptStatus {
+  NOT_STARTED
   IN_PROGRESS
   PENDING_GRADING
   GRADED
@@ -53,31 +72,77 @@ enum CertificateStatus {
 }
 
 model AcademySettings {
-  id                String   @id @default("default")
-  academyName       String   @default("أكاديمية بيان")
-  academySubtitle   String   @default("لتأهيل معلمات لغير الناطقين باللغة العربية")
-  partnerName       String   @default("British Center for Languages")
-  partnerTagline    String   @default("Learn. Practice. Communicate. Succeed.")
-  directorName      String   @default("أ. منى الشريف")
-  directorTitle     String   @default("مديرة الأكاديمية")
-  supportWhatsapp   String   @default("+201000000000")
-  verifyBaseUrl     String   @default("verify.bayan-academy.com")
-  currentBatchName  String   @default("الدفعة الرابعة")
-  updatedAt         DateTime @updatedAt
+  id               String   @id @default("default")
+  academyName      String   @default("أكاديمية بيان")
+  academySubtitle  String   @default("لتأهيل معلمات اللغة العربية")
+  partnerName      String   @default("المركز البريطاني للغات")
+  partnerTagline   String   @default("Learn. Practice. Communicate. Succeed.")
+  directorName     String   @default("أ. منى الشريف")
+  directorTitle    String   @default("مديرة الأكاديمية")
+  supportWhatsapp  String   @default("010 38379566")
+  verifyBaseUrl    String   @default("verify.bayan-academy.com")
+  currentBatchName String   @default("الدفعة الرابعة")
+  updatedAt        DateTime @updatedAt
 }
 
 model User {
   id               String            @id @default(cuid())
   fullName         String
-  email            String            @unique
-  phone            String?
+  email            String?           @unique
+  phone            String?           @unique
   passwordHash     String
   role             UserRole          @default(CANDIDATE)
+  status           UserStatus        @default(PENDING_VERIFICATION)
   isActive         Boolean           @default(true)
+  phoneVerifiedAt  DateTime?
+  themePreference  ThemePreference   @default(SYSTEM)
+  sessionVersion   Int               @default(1)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   candidateProfile CandidateProfile?
   approvedAttempts ExamAttempt[]     @relation("AttemptApprover")
+  otpCodes         OtpCode[]
+  auditLogs        AuditLog[]
+}
+
+model OtpCode {
+  id        String     @id @default(cuid())
+  phone     String
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   OtpPurpose @default(SIGNUP)
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int        @default(0)
+  voidedAt  DateTime?
+  ipAddress String?
+  createdAt DateTime   @default(now())
+
+  @@index([phone, createdAt])
+  @@index([expiresAt])
+}
+
+model RateLimitCounter {
+  key          String   @id
+  count        Int      @default(0)
+  windowEndsAt DateTime
+  updatedAt    DateTime @updatedAt
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action       String
+  phone        String?
+  ipAddress    String?
+  outcome      String
+  metadataJson String?
+  createdAt    DateTime @default(now())
+
+  @@index([action, createdAt])
+  @@index([phone, createdAt])
 }
 
 model Exam {
@@ -92,7 +157,7 @@ model Exam {
   openFrom              DateTime?
   openUntil             DateTime?
   shuffleQuestions      Boolean            @default(false)
-  showResultImmediately Boolean            @default(false)
+  showResultImmediately Boolean            @default(true)
   singleAttemptLocked   Boolean            @default(true)
   status                ExamStatus         @default(DRAFT)
   publishedAt           DateTime?
@@ -105,31 +170,33 @@ model Exam {
 }
 
 model BankQuestion {
-  id            String       @id @default(cuid())
-  type          QuestionType
-  prompt        String
-  optionsJson   String       @default("[]")
-  correctOption String?
-  points        Float        @default(2.5)
-  category      String       @default("طرق التدريس")
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id                 String       @id @default(cuid())
+  type               QuestionType
+  prompt             String
+  optionsJson        String       @default("[]")
+  correctOption      String?
+  correctOptionsJson String?
+  points             Float        @default(2.5)
+  category           String       @default("طرق التدريس")
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 }
 
 model Question {
-  id            String          @id @default(cuid())
-  examId        String
-  exam          Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
-  orderIndex    Int
-  type          QuestionType
-  prompt        String
-  optionsJson   String          @default("[]")
-  correctOption String?
-  points        Float           @default(2.5)
-  category      String          @default("طرق التدريس")
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  answers       AttemptAnswer[]
+  id                 String          @id @default(cuid())
+  examId             String
+  exam               Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
+  orderIndex         Int
+  type               QuestionType
+  prompt             String
+  optionsJson        String          @default("[]")
+  correctOption      String?
+  correctOptionsJson String?
+  points             Float           @default(2.5)
+  category           String          @default("طرق التدريس")
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  answers            AttemptAnswer[]
 
   @@index([examId, orderIndex])
 }
@@ -138,17 +205,17 @@ model CandidateProfile {
   id                String          @id @default(cuid())
   userId            String          @unique
   user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  examId            String
-  exam              Exam            @relation(fields: [examId], references: [id])
+  examId            String?
+  exam              Exam?           @relation(fields: [examId], references: [id])
   fileNumber        String          @unique
   batchName         String          @default("الدفعة الرابعة")
-  whatsapp          String
-  qualification     String
-  countryCity       String
+  whatsapp          String?
+  qualification     String?
+  countryCity       String?
   studiedTaflCourse StudiedTafl     @default(NO)
   pledgeAccepted    Boolean         @default(true)
-  status            CandidateStatus @default(NEW)
-  accessToken       String          @unique
+  status            CandidateStatus @default(APPROVED)
+  accessToken       String?         @unique
   approvedAt        DateTime?
   rejectedReason    String?
   createdAt         DateTime        @default(now())
@@ -161,70 +228,87 @@ model CandidateProfile {
 }
 
 model ExamAttempt {
-  id                String          @id @default(cuid())
-  candidateId       String
-  candidate         CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  examId            String
-  exam              Exam            @relation(fields: [examId], references: [id])
-  status            AttemptStatus   @default(IN_PROGRESS)
-  questionOrderJson String          @default("[]")
-  startedAt         DateTime        @default(now())
-  submittedAt       DateTime?
-  timeSpentMinutes  Int?
-  autoScore         Float           @default(0)
-  manualScore       Float           @default(0)
-  totalScore        Float           @default(0)
-  maxPossibleScore  Float           @default(100)
-  correctCount      Int             @default(0)
-  totalQuestions    Int             @default(0)
-  passed            Boolean?
-  approvedById      String?
-  approvedBy        User?           @relation("AttemptApprover", fields: [approvedById], references: [id])
-  resultApprovedAt  DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  answers           AttemptAnswer[]
-  certificate       Certificate?
+  id                  String          @id @default(cuid())
+  candidateId         String
+  candidate           CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  examId              String
+  exam                Exam            @relation(fields: [examId], references: [id])
+  status              AttemptStatus   @default(IN_PROGRESS)
+  questionOrderJson   String          @default("[]")
+  startedAt           DateTime?       @default(now())
+  expiresAt           DateTime?
+  acknowledgedRulesAt DateTime?
+  lastSavedAt         DateTime?
+  activeSessionId     String?
+  activeTabId         String?
+  retakeAllowed       Boolean         @default(false)
+  submittedAt         DateTime?
+  timeSpentMinutes    Int?
+  autoScore           Float           @default(0)
+  manualScore         Float           @default(0)
+  totalScore          Float           @default(0)
+  maxPossibleScore    Float           @default(100)
+  correctCount        Int             @default(0)
+  totalQuestions      Int             @default(0)
+  passed              Boolean?
+  approvedById        String?
+  approvedBy          User?           @relation("AttemptApprover", fields: [approvedById], references: [id])
+  resultApprovedAt    DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  answers             AttemptAnswer[]
+  certificates        Certificate[]
 
   @@index([candidateId])
+  @@index([candidateId, examId])
   @@index([examId, status])
 }
 
 model AttemptAnswer {
-  id             String      @id @default(cuid())
-  attemptId      String
-  attempt        ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  questionId     String
-  question       Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  selectedOption String?
-  essayText      String?
-  isFlagged      Boolean     @default(false)
-  isCorrect      Boolean?
-  pointsAwarded  Float?
-  graderNote     String?
-  gradedAt       DateTime?
-  updatedAt      DateTime    @updatedAt
+  id                  String      @id @default(cuid())
+  attemptId           String
+  attempt             ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId          String
+  question            Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption      String?
+  selectedOptionsJson String?
+  essayText           String?
+  isFlagged           Boolean     @default(false)
+  isCorrect           Boolean?
+  pointsAwarded       Float?
+  graderNote          String?
+  gradedAt            DateTime?
+  updatedAt           DateTime    @updatedAt
 
   @@unique([attemptId, questionId])
 }
 
 model Certificate {
-  id              String            @id @default(cuid())
-  serialNumber    String            @unique
-  candidateId     String
-  candidate       CandidateProfile  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  attemptId       String            @unique
-  attempt         ExamAttempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  examId          String
-  exam            Exam              @relation(fields: [examId], references: [id])
-  candidateName   String
-  examTitle       String
-  batchLabel      String
-  scorePercentage Float
-  issuedAt        DateTime          @default(now())
-  issuedByName    String
-  issuedByTitle   String
-  partnerName     String
-  status          CertificateStatus @default(ISSUED)
-  createdAt       DateTime          @default(now())
+  id               String            @id @default(cuid())
+  serialNumber     String            @unique
+  verificationCode String?           @unique
+  revision         Int               @default(1)
+  candidateId      String
+  candidate        CandidateProfile  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  attemptId        String
+  attempt          ExamAttempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  examId           String
+  exam             Exam              @relation(fields: [examId], references: [id])
+  candidateName    String
+  examTitle        String
+  batchLabel       String
+  scorePercentage  Float
+  issuedAt         DateTime          @default(now())
+  issuedByName     String
+  issuedByTitle    String
+  partnerName      String
+  pdfStorageKey    String?
+  pngStorageKey    String?
+  pdfData          Bytes?
+  pngData          Bytes?
+  filesGeneratedAt DateTime?
+  status           CertificateStatus @default(ISSUED)
+  createdAt        DateTime          @default(now())
+
+  @@index([attemptId])
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useState } from "react";
-import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+import { AlertIcon, CheckCircleIcon } from "./Icons";
 
-type ToastTone = "success" | "error" | "info";
+type ToastTone = "ok" | "danger" | "warn";
 
 interface ToastItem {
   id: string;
@@ -11,12 +11,10 @@ interface ToastItem {
   tone: ToastTone;
 }
 
-interface ToastContextValue {
-  showToast: (message: string, tone?: ToastTone) => void;
-}
-
-const ToastContext = createContext<ToastContextValue>({
-  showToast: () => {},
+const ToastContext = createContext<{
+  toast: (message: string, tone?: ToastTone) => void;
+}>({
+  toast: () => {},
 });
 
 export function useToast() {
@@ -24,53 +22,49 @@ export function useToast() {
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [items, setItems] = useState<ToastItem[]>([]);
 
-  const showToast = useCallback((message: string, tone: ToastTone = "success") => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev, { id, message, tone }]);
+  const toast = useCallback((message: string, tone: ToastTone = "ok") => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setItems((prev) => [...prev, { id, message, tone }]);
     setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
+      setItems((prev) => prev.filter((item) => item.id !== id));
+    }, 4000);
   }, []);
 
-  const dismiss = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
-
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="no-print fixed bottom-5 left-5 z-50 flex max-w-sm flex-col gap-2.5">
-        {toasts.map((t) => {
-          const styles =
-            t.tone === "error"
-              ? "border-[#F0CACA] bg-[#FDF4F4] text-[#9E3333]"
-              : t.tone === "info"
-                ? "border-[#E3D3B4] bg-[#FEF8EC] text-[#152E47]"
-                : "border-[#CBE3D5] bg-[#F2FBF6] text-[#1F6140]";
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 bottom-[76px] z-50 mx-auto flex max-w-[460px] flex-col gap-2 px-5"
+      >
+        {items.map((item) => {
+          const colors =
+            item.tone === "danger"
+              ? { bg: "var(--danger-bg)", fg: "var(--danger)", border: "var(--danger)" }
+              : item.tone === "warn"
+                ? { bg: "var(--warn-bg)", fg: "var(--warn)", border: "var(--warn)" }
+                : { bg: "var(--ok-bg)", fg: "var(--ok)", border: "var(--ok)" };
 
           return (
             <div
-              key={t.id}
-              className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all ${styles}`}
+              key={item.id}
+              className="pointer-events-auto flex items-center gap-2.5 px-4 py-3"
+              style={{
+                backgroundColor: colors.bg,
+                color: colors.fg,
+                border: `1px solid ${colors.border}`,
+                borderRadius: "14px",
+                boxShadow: "var(--shadow-1)",
+              }}
             >
-              {t.tone === "error" ? (
-                <AlertCircle className="h-4 w-4 shrink-0" />
-              ) : t.tone === "info" ? (
-                <Info className="h-4 w-4 shrink-0 text-[#BA9352]" />
+              {item.tone === "danger" || item.tone === "warn" ? (
+                <AlertIcon size={20} className="shrink-0" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <CheckCircleIcon size={20} className="shrink-0" />
               )}
-              <span className="flex-1 leading-relaxed">{t.message}</span>
-              <button
-                type="button"
-                onClick={() => dismiss(t.id)}
-                className="rounded-md p-0.5 opacity-70 hover:opacity-100"
-                aria-label="إغلاق"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <span className="type-body-s font-medium">{item.message}</span>
             </div>
           );
         })}

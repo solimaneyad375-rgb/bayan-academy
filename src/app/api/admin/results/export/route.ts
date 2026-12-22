@@ -1,58 +1,79 @@
 import { NextResponse } from "next/server";
-import * as XLSX from "xlsx";
 import { AttemptStatus } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { canGradeResults, getSession } from "@/lib/auth";
-import { formatArabicDate } from "@/lib/format";
+import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { formatLocalEgyptPhone } from "@/lib/validation";
+
+function escapeCsvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 export async function GET() {
-  const session = await getSession();
-  if (!session || !canGradeResults(session.role)) {
-    return NextResponse.json({ error: "غير مصرح بتصدير النتائج." }, { status: 403 });
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
 
-  const attempts = await prisma.examAttempt.findMany({
-    where: { status: { not: AttemptStatus.IN_PROGRESS } },
-    orderBy: { totalScore: "desc" },
+  const attempts = await db.examAttempt.findMany({
+    where: {
+      status: { in: [AttemptStatus.PENDING_GRADING, AttemptStatus.GRADED] },
+    },
     include: {
       candidate: {
-        include: { user: { select: { fullName: true, email: true } } },
+        include: {
+          user: { select: { fullName: true, phone: true } },
+        },
       },
-      exam: { select: { shortTitle: true } },
-      certificate: { select: { serialNumber: true, status: true } },
+      exam: { select: { title: true } },
+      certificates: { orderBy: { revision: "desc" }, take: 1 },
     },
+    orderBy: { submittedAt: "desc" },
   });
 
-  const rows = attempts.map((a) => ({
-    "رقم الملف": a.candidate.fileNumber,
-    "الاسم": a.candidate.user.fullName,
-    "البريد الإلكتروني": a.candidate.user.email,
-    "الواتساب": a.candidate.whatsapp,
-    "الامتحان": a.exam.shortTitle,
-    "الدرجة": a.status === AttemptStatus.PENDING_GRADING ? "قيد التصحيح" : a.totalScore,
-    "النسبة": a.status === AttemptStatus.PENDING_GRADING ? "—" : `${a.totalScore}%`,
-    "الحالة":
+  const headers = [
+    "الاسم",
+    "رقم الموبايل",
+    "الامتحان",
+    "الحالة",
+    "النسبة المئوية",
+    "تاريخ التسليم",
+    "الرقم التسلسلي للشهادة",
+  ];
+
+  const rows = attempts.map((a) => {
+    const statusLabel =
       a.status === AttemptStatus.PENDING_GRADING
-        ? "بانتظار التصحيح"
+        ? "قيد المراجعة"
         : a.passed
           ? "ناجحة"
-          : "راسبة",
-    "الوقت المستغرق (دقيقة)": a.timeSpentMinutes ?? 0,
-    "تاريخ الأداء": formatArabicDate(a.submittedAt),
-    "الشهادة": a.certificate?.status === "ISSUED" ? a.certificate.serialNumber : "لم تُصدر",
-  }));
+          : "راسبة";
+    const score = a.status === AttemptStatus.GRADED ? `${Math.round(a.totalScore)}%` : "-";
+    const submitted = a.submittedAt
+      ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(a.submittedAt)
+      : "-";
+    const serial = a.certificates[0]?.serialNumber || "-";
 
-  const workbook = XLSX.utils.book_new();
-  const sheet = XLSX.utils.json_to_sheet(rows);
-  XLSX.utils.book_append_sheet(workbook, sheet, "نتائج الامتحان");
-  const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+    return [
+      a.candidate.user.fullName,
+      formatLocalEgyptPhone(a.candidate.user.phone),
+      a.exam.title,
+      statusLabel,
+      score,
+      submitted,
+      serial,
+    ]
+      .map(escapeCsvCell)
+      .join(",");
+  });
 
-  return new NextResponse(buffer, {
+  const csv = "\uFEFF" + [headers.map(escapeCsvCell).join(","), ...rows].join("\r\n");
+
+  return new NextResponse(csv, {
     status: 200,
     headers: {
-      "Content-Type":
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": 'attachment; filename="bayan-academy-results.xlsx"',
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="bayan-results.csv"',
     },
   });
 }

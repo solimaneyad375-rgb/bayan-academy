@@ -1,25 +1,68 @@
-import type { Metadata } from "next";
-import "@fontsource/ibm-plex-sans-arabic/400.css";
-import "@fontsource/ibm-plex-sans-arabic/500.css";
-import "@fontsource/ibm-plex-sans-arabic/600.css";
-import "@fontsource/ibm-plex-sans-arabic/700.css";
+import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import { Alexandria, Amiri, El_Messiri } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 
+const elMessiri = El_Messiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "600", "700"],
+  display: "swap",
+  variable: "--font-display",
+});
+
+const alexandria = Alexandria({
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-body",
+});
+
+const amiri = Amiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400"],
+  display: "swap",
+  variable: "--font-cert",
+});
+
 export const metadata: Metadata = {
-  title: "أكاديمية بيان | منصة تأهيل معلمات اللغة العربية لغير الناطقين بها",
+  title: "أكاديمية بيان | تأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها",
   description:
-    "منصة الاختبارات الإلكترونية والشهادات المعتمدة لأكاديمية بيان لتأهيل معلمات اللغة العربية لغير الناطقين بها.",
+    "منصّة أكاديمية بيان لتأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها — التسجيل، ثم امتحان التأهيل، ثم الشهادة المعتمدة.",
 };
 
-export default function RootLayout({
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+type ThemeMode = "light" | "dark" | "system";
+
+function resolveTheme(raw: string | undefined): ThemeMode {
+  if (raw === "light" || raw === "dark" || raw === "system") {
+    return raw;
+  }
+  return "system";
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const theme = resolveTheme(cookieStore.get("bayan_theme")?.value);
+
   return (
-    <html lang="ar" dir="rtl">
-      <body className="min-h-screen bg-[#F5F1E5] text-[#152E47] antialiased">
+    <html
+      lang="ar"
+      dir="rtl"
+      data-theme={theme}
+      className={`${elMessiri.variable} ${alexandria.variable} ${amiri.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

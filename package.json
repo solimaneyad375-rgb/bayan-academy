@@ -18,6 +18,10 @@
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@prisma/client": "^6.6.0",
+    "@react-pdf/renderer": "^4.9.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "@supabase/supabase-js": "^2.121.0",
+    "argon2": "^0.45.3",
     "bcryptjs": "^3.0.2",
     "html-to-image": "^1.11.13",
     "jose": "^6.0.10",
@@ -26,7 +30,9 @@
     "next": "^15.3.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "xlsx": "^0.18.5"
+    "satori": "^0.67.1",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.3",
