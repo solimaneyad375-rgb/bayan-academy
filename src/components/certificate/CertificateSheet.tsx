@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 
 export function CertificateSheet({
   candidateName,
@@ -59,9 +60,11 @@ export function CertificateSheet({
         >
           {/* Logo & Academy Header */}
           <div className="flex flex-col items-center">
-            <img
+            <Image
               src="/logo.png"
               alt="شعار أكاديمية بيان"
+              width={compact ? 48 : 80}
+              height={compact ? 48 : 80}
               className={compact ? "h-12 w-12 object-contain" : "h-16 w-16 object-contain sm:h-20 sm:w-20"}
             />
             <div

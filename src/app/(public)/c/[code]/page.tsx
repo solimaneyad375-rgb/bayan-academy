@@ -64,15 +64,7 @@ export default async function PublicCertificateVerificationPage({
   if (!cert) {
     return (
       <div className="min-h-screen" style={{ backgroundColor: "var(--bg)" }}>
-        <TopBar
-          title="التحقق من الشهادة"
-          logoHref="/"
-          action={
-            <Button variant="secondary" href="/" className="h-[40px] px-4 text-[13px]">
-              الرئيسية
-            </Button>
-          }
-        />
+        <TopBar title="التحقق من الشهادة" logoHref="/" />
         <main className="bayan-container py-10">
           <div className="mx-auto max-w-[460px]">
             <Card className="text-center">
@@ -110,15 +102,7 @@ export default async function PublicCertificateVerificationPage({
 
   return (
     <div className="min-h-screen pb-10" style={{ backgroundColor: "var(--bg)" }}>
-      <TopBar
-        title="التحقق من الشهادة"
-        logoHref="/"
-        action={
-          <Button variant="secondary" href="/" className="h-[40px] px-4 text-[13px]">
-            أكاديمية بيان
-          </Button>
-        }
-      />
+      <TopBar title="التحقق من الشهادة" logoHref="/" />
 
       <main className="bayan-container py-6">
         <div className="mx-auto flex max-w-[820px] flex-col gap-5">

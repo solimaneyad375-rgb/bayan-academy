@@ -43,7 +43,7 @@ export async function GET(
       const signedUrl = await createCertificateSignedUrl(
         current.pngStorageKey,
         120,
-        `${current.serialNumber}.png`
+        `certificate-${current.serialNumber}.png`
       );
       if (signedUrl) {
         return NextResponse.redirect(signedUrl);
@@ -77,7 +77,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "image/png",
-        "Content-Disposition": `attachment; filename="${current.serialNumber}.png"`,
+        "Content-Disposition": `attachment; filename="certificate-${current.serialNumber}.png"`,
         "Cache-Control": "private, max-age=120",
       },
     });

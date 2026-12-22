@@ -1,6 +1,5 @@
 import React from "react";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -8,7 +7,6 @@ import { formatLocalEgyptPhone } from "@/lib/validation";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { UserIcon } from "@/components/ui/Icons";
 import { AccountControls } from "./AccountControls";
 
 export default async function AccountPage() {
@@ -16,15 +14,9 @@ export default async function AccountPage() {
   if (!user) redirect("/login");
 
   const cookieStore = await cookies();
-  const cookieTheme = cookieStore.get("bayan_theme")?.value;
+  const cookieTheme = cookieStore.get("theme")?.value;
   const initialTheme =
-    cookieTheme === "light" || cookieTheme === "dark" || cookieTheme === "system"
-      ? cookieTheme
-      : user.themePreference === "LIGHT"
-        ? "light"
-        : user.themePreference === "DARK"
-          ? "dark"
-          : "system";
+    cookieTheme === "light" || cookieTheme === "dark" ? cookieTheme : "system";
 
   const latestCert = user.candidateProfile
     ? await db.certificate.findFirst({
@@ -41,24 +33,7 @@ export default async function AccountPage() {
 
   return (
     <div className="pb-[88px]">
-      <TopBar
-        title="حسابي"
-        logoHref="/home"
-        action={
-          <Link
-            href="/account"
-            aria-label="حسابي"
-            className="flex h-[38px] w-[38px] items-center justify-center no-underline"
-            style={{
-              backgroundColor: "var(--surface-2)",
-              color: "var(--ink)",
-              borderRadius: "14px",
-            }}
-          >
-            <UserIcon size={20} />
-          </Link>
-        }
-      />
+      <TopBar title="حسابي" logoHref="/home" />
 
       <main className="bayan-container py-6">
         <div className="mx-auto flex max-w-[460px] flex-col gap-5">

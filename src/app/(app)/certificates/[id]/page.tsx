@@ -47,7 +47,11 @@ export default async function CertificateDetailPage({
             verificationCode={verificationCode}
           />
 
-          <CertificateActions certificateId={cert.id} verificationUrl={verificationUrl} />
+          <CertificateActions
+            certificateId={cert.id}
+            serialNumber={cert.serialNumber}
+            verificationUrl={verificationUrl}
+          />
 
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2">

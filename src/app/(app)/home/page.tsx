@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AttemptStatus, ExamStatus } from "@prisma/client";
@@ -9,7 +10,7 @@ import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
-import { AwardIcon, ChevronBackIcon, ClockIcon, ExamIcon, UserIcon } from "@/components/ui/Icons";
+import { AwardIcon, ChevronBackIcon, ClockIcon, ExamIcon } from "@/components/ui/Icons";
 import { StartExamButton } from "@/components/app/StartExamButton";
 
 export default async function HomePage() {
@@ -51,24 +52,7 @@ export default async function HomePage() {
 
   return (
     <div className="pb-[88px]">
-      <TopBar
-        title="الرئيسية"
-        logoHref="/home"
-        action={
-          <Link
-            href="/account"
-            aria-label="حسابي"
-            className="flex h-[38px] w-[38px] items-center justify-center no-underline"
-            style={{
-              backgroundColor: "var(--surface-2)",
-              color: "var(--ink)",
-              borderRadius: "14px",
-            }}
-          >
-            <UserIcon size={20} />
-          </Link>
-        }
-      />
+      <TopBar title="الرئيسية" logoHref="/home" />
 
       <main className="bayan-container py-6">
         <div className="mx-auto flex max-w-[760px] flex-col gap-5">
@@ -210,7 +194,7 @@ export default async function HomePage() {
                   borderRadius: "14px",
                 }}
               >
-                <img
+                <Image
                   src="/logo.png"
                   alt="شعار أكاديمية بيان"
                   width={42}

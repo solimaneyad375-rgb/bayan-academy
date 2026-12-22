@@ -115,8 +115,8 @@ export function ExamRunnerClient({
   const [submitSheetOpen, setSubmitSheetOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Server-anchored clock offset (expiresAt - serverNow)
-  const serverSkewMsRef = useRef<number>(Date.parse(serverNowIso) - Date.now());
+  // Server-anchored clock offset initialized inside effect to keep render pure
+  const serverSkewMsRef = useRef<number>(0);
   const expiresMs = useMemo(() => Date.parse(expiresAtIso), [expiresAtIso]);
 
   const computeRemaining = useCallback(() => {
@@ -124,11 +124,20 @@ export function ExamRunnerClient({
     return Math.max(0, Math.floor((expiresMs - approxServerNow) / 1000));
   }, [expiresMs]);
 
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(() => computeRemaining());
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(() =>
+    Math.max(0, Math.floor((Date.parse(expiresAtIso) - Date.parse(serverNowIso)) / 1000))
+  );
   const dirtyIdsRef = useRef<Set<string>>(new Set());
   const tabIdRef = useRef<string>("");
   const answersRef = useRef(answers);
-  answersRef.current = answers;
+
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+
+  useEffect(() => {
+    serverSkewMsRef.current = Date.parse(serverNowIso) - Date.now();
+  }, [serverNowIso]);
 
   const flushAnswers = useCallback(
     async (questionIds?: string[]) => {
@@ -227,9 +236,12 @@ export function ExamRunnerClient({
 
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-    setOnline(navigator.onLine);
+    const syncInitialOnline = window.requestAnimationFrame(() => {
+      setOnline(navigator.onLine);
+    });
 
     return () => {
+      window.cancelAnimationFrame(syncInitialOnline);
       channel?.close();
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);

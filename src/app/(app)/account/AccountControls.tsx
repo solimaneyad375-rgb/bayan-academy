@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -9,6 +9,20 @@ import { LogoutIcon } from "@/components/ui/Icons";
 import { useToast } from "@/components/ui/ToastProvider";
 
 type ThemeOption = "light" | "dark" | "system";
+
+function syncDocumentTheme(mode: ThemeOption) {
+  const root = document.documentElement;
+  if (mode === "system") {
+    const prefersDark =
+      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const resolved = prefersDark ? "dark" : "light";
+    root.setAttribute("data-theme", resolved);
+    root.style.colorScheme = resolved;
+  } else {
+    root.setAttribute("data-theme", mode);
+    root.style.colorScheme = mode;
+  }
+}
 
 export function AccountControls({
   initialTheme,
@@ -19,14 +33,20 @@ export function AccountControls({
   const { toast } = useToast();
 
   const [theme, setTheme] = useState<ThemeOption>(initialTheme);
+  const userChangedThemeRef = useRef(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [savingPw, setSavingPw] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  useEffect(() => {
+    if (!userChangedThemeRef.current) return;
+    syncDocumentTheme(theme);
+  }, [theme]);
+
   async function handleThemeSelect(nextTheme: ThemeOption) {
+    userChangedThemeRef.current = true;
     setTheme(nextTheme);
-    document.documentElement.setAttribute("data-theme", nextTheme);
 
     const res = await fetch("/api/theme", {
       method: "POST",
@@ -79,7 +99,6 @@ export function AccountControls({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Theme selector */}
       <Card title="المظهر" body="اختاري المظهر المناسب للقراءة والامتحان.">
         <div
           className="mt-4 grid grid-cols-3 gap-2 p-1.5"
@@ -109,7 +128,6 @@ export function AccountControls({
         </div>
       </Card>
 
-      {/* Change Password Form */}
       <Card title="تغيير كلمة السر" body="يجب أن تحتوي كلمة السر الجديدة على 8 أحرف وأرقام على الأقل.">
         <form onSubmit={handlePasswordSubmit} className="mt-4 flex flex-col gap-3">
           <Field
@@ -135,7 +153,6 @@ export function AccountControls({
         </form>
       </Card>
 
-      {/* Sign out */}
       <Button variant="danger" fullWidth onClick={handleLogout} disabled={loggingOut}>
         <LogoutIcon size={20} />
         <span>{loggingOut ? "جاري الخروج..." : "تسجيل الخروج"}</span>

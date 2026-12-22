@@ -43,7 +43,7 @@ export async function GET(
       const signedUrl = await createCertificateSignedUrl(
         current.pdfStorageKey,
         120,
-        `${current.serialNumber}.pdf`
+        `certificate-${current.serialNumber}.pdf`
       );
       if (signedUrl) {
         return NextResponse.redirect(signedUrl);
@@ -77,7 +77,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${current.serialNumber}.pdf"`,
+        "Content-Disposition": `attachment; filename="certificate-${current.serialNumber}.pdf"`,
         "Cache-Control": "private, max-age=120",
       },
     });

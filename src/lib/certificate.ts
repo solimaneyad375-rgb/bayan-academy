@@ -45,9 +45,7 @@ function getFontPath(filename: string): string {
 
 function getLogoDataUri(): string {
   const logoPath = path.join(process.cwd(), "public", "logo.png");
-  const fallbackPath = path.join(process.cwd(), "public", "images", "bayan-logo.png");
-  const target = fs.existsSync(logoPath) ? logoPath : fallbackPath;
-  const buf = fs.readFileSync(target);
+  const buf = fs.readFileSync(logoPath);
   return `data:image/png;base64,${buf.toString("base64")}`;
 }
 
@@ -58,12 +56,11 @@ function ensurePdfFontsRegistered() {
     family: "Amiri",
     src: getFontPath("Amiri-Regular.ttf"),
   });
-  // Register fallback/body/display using Amiri if variable TTFs aren't static, or check files
   const elMessiriPath = getFontPath("ElMessiri.ttf");
   const alexandriaPath = getFontPath("Alexandria.ttf");
   Font.register({
     family: "ElMessiri",
-    src: fs.existsSync(elMessiriPath) ? elMessiriPath : getFontPath("Amiri-Bold.ttf"),
+    src: fs.existsSync(elMessiriPath) ? elMessiriPath : getFontPath("Amiri-Regular.ttf"),
   });
   Font.register({
     family: "Alexandria",
@@ -333,7 +330,7 @@ export async function renderCertificatePng(data: CertificateRenderData): Promise
   const amiriBuf = fs.readFileSync(getFontPath("Amiri-Regular.ttf"));
   const elMessiriPath = fs.existsSync(getFontPath("ElMessiri.ttf"))
     ? getFontPath("ElMessiri.ttf")
-    : getFontPath("Amiri-Bold.ttf");
+    : getFontPath("Amiri-Regular.ttf");
   const alexandriaPath = fs.existsSync(getFontPath("Alexandria.ttf"))
     ? getFontPath("Alexandria.ttf")
     : getFontPath("Amiri-Regular.ttf");

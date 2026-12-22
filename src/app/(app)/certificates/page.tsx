@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { Empty } from "@/components/ui/Empty";
-import { AwardIcon, DownloadIcon, ImageIcon, UserIcon } from "@/components/ui/Icons";
+import { AwardIcon, DownloadIcon, ImageIcon } from "@/components/ui/Icons";
 
 export default async function CertificatesPage() {
   const user = await getSessionUser();
@@ -23,24 +23,7 @@ export default async function CertificatesPage() {
 
   return (
     <div className="pb-[88px]">
-      <TopBar
-        title="الشهادات"
-        logoHref="/home"
-        action={
-          <Link
-            href="/account"
-            aria-label="حسابي"
-            className="flex h-[38px] w-[38px] items-center justify-center no-underline"
-            style={{
-              backgroundColor: "var(--surface-2)",
-              color: "var(--ink)",
-              borderRadius: "14px",
-            }}
-          >
-            <UserIcon size={20} />
-          </Link>
-        }
-      />
+      <TopBar title="الشهادات" logoHref="/home" />
 
       <main className="bayan-container py-6">
         <div className="mx-auto flex max-w-[760px] flex-col gap-4">

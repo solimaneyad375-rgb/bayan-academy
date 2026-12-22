@@ -37,14 +37,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-type ThemeMode = "light" | "dark" | "system";
-
-function resolveTheme(raw: string | undefined): ThemeMode {
-  if (raw === "light" || raw === "dark" || raw === "system") {
-    return raw;
-  }
-  return "system";
-}
+const THEME_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )theme=(light|dark)(?:;|$)/);var t=m?m[1]:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();`;
 
 export default async function RootLayout({
   children,
@@ -52,16 +45,24 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
-  const theme = resolveTheme(cookieStore.get("bayan_theme")?.value);
+  const cookieTheme = cookieStore.get("theme")?.value;
+  const serverTheme =
+    cookieTheme === "light" || cookieTheme === "dark" ? cookieTheme : undefined;
 
   return (
     <html
       lang="ar"
       dir="rtl"
-      data-theme={theme}
+      data-theme={serverTheme}
+      style={serverTheme ? { colorScheme: serverTheme } : undefined}
       className={`${elMessiri.variable} ${alexandria.variable} ${amiri.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        {!serverTheme ? (
+          <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        ) : null}
+      </head>
       <body className="min-h-screen antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>

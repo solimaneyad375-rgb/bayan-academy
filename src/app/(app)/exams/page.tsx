@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AttemptStatus, ExamStatus } from "@prisma/client";
 import { getSessionUser } from "@/lib/auth";
@@ -10,7 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { Empty } from "@/components/ui/Empty";
-import { ExamIcon, UserIcon } from "@/components/ui/Icons";
+import { ExamIcon } from "@/components/ui/Icons";
 import { StartExamButton } from "@/components/app/StartExamButton";
 
 export default async function ExamsPage() {
@@ -52,24 +51,7 @@ export default async function ExamsPage() {
 
   return (
     <div className="pb-[88px]">
-      <TopBar
-        title="الامتحانات"
-        logoHref="/home"
-        action={
-          <Link
-            href="/account"
-            aria-label="حسابي"
-            className="flex h-[38px] w-[38px] items-center justify-center no-underline"
-            style={{
-              backgroundColor: "var(--surface-2)",
-              color: "var(--ink)",
-              borderRadius: "14px",
-            }}
-          >
-            <UserIcon size={20} />
-          </Link>
-        }
-      />
+      <TopBar title="الامتحانات" logoHref="/home" />
 
       <main className="bayan-container py-6">
         <div className="mx-auto flex max-w-[760px] flex-col gap-7">

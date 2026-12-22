@@ -31,11 +31,19 @@ export async function POST(request: NextRequest) {
   }
 
   const res = NextResponse.json({ ok: true, theme });
-  res.cookies.set("bayan_theme", theme, {
-    path: "/",
-    maxAge: 365 * 24 * 60 * 60,
-    sameSite: "lax",
-    httpOnly: false,
-  });
+  if (theme === "system") {
+    res.cookies.set("theme", "", {
+      path: "/",
+      maxAge: 0,
+      sameSite: "lax",
+    });
+  } else {
+    res.cookies.set("theme", theme, {
+      path: "/",
+      maxAge: 365 * 24 * 60 * 60,
+      sameSite: "lax",
+      httpOnly: false,
+    });
+  }
   return res;
 }
