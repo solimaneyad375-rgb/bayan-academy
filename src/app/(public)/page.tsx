@@ -5,13 +5,7 @@ import { TopBar } from "@/components/ui/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
-import {
-  BarChartIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  ShieldIcon,
-  WhatsAppIcon,
-} from "@/components/ui/Icons";
+import { ClockIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { LandingMotion } from "@/components/landing/LandingMotion";
 import { CertificateShowcaseClient } from "@/components/landing/CertificateShowcaseClient";
 
@@ -29,90 +23,80 @@ export default function LandingPage() {
         landing
       />
 
-      {/* Section 11.2 Hero Artwork (exact uncropped aspect frame) */}
-      <div className="bayan-hero-frame">
-        <picture>
-          <source
-            type="image/avif"
-            media="(max-width: 767px)"
-            srcSet="/hero/bayan-hero-1080.avif"
-            sizes="100vw"
-          />
-          <source
-            type="image/avif"
-            media="(min-width: 768px)"
-            srcSet="/hero/bayan-hero-1920.avif 1920w, /hero/bayan-hero-2560.avif 2560w"
-            sizes="100vw"
-          />
-          <source
-            type="image/webp"
-            media="(max-width: 767px)"
-            srcSet="/hero/bayan-hero-1080.webp"
-            sizes="100vw"
-          />
-          <source
-            type="image/webp"
-            media="(min-width: 768px)"
-            srcSet="/hero/bayan-hero-1920.webp 1920w, /hero/bayan-hero-2560.webp 2560w"
-            sizes="100vw"
-          />
-          <img
-            src="/hero/bayan-hero-1920.webp"
-            width={2560}
-            height={1100}
-            alt="أكاديمية بيان — إعداد وتأهيل معلمات العلوم الشرعية وتعليم القرآن"
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
-      </div>
+      {/* Unified Above-The-Fold Hero on Seamless Cream Ground (--bg) */}
+      <section style={{ backgroundColor: "var(--bg)", borderBottom: "1px solid var(--line)" }}>
+        {/* Responsive Hero Banner trimmed of blank lower void on mobile & sized cleanly for 1440/1920 */}
+        <div className="bayan-hero-frame">
+          <picture>
+            <source
+              type="image/avif"
+              media="(max-width: 767px)"
+              srcSet="/hero/bayan-hero-1080.avif"
+              sizes="100vw"
+            />
+            <source
+              type="image/avif"
+              media="(min-width: 768px)"
+              srcSet="/hero/bayan-hero-1920.avif 1920w, /hero/bayan-hero-2560.avif 2560w"
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              media="(max-width: 767px)"
+              srcSet="/hero/bayan-hero-1080.webp"
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              media="(min-width: 768px)"
+              srcSet="/hero/bayan-hero-1920.webp 1920w, /hero/bayan-hero-2560.webp 2560w"
+              sizes="100vw"
+            />
+            <img
+              src="/hero/bayan-hero-1920.webp"
+              width={2560}
+              height={1100}
+              alt="أكاديمية بيان — إعداد وتأهيل معلمات العلوم الشرعية وتعليم القرآن"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
+        </div>
 
-      {/* Hero Navy CTA Section (Section 3 verbatim) */}
-      <section
-        className="py-[40px] md:py-[96px]"
-        style={{
-          backgroundColor: "var(--hero)",
-          color: "var(--hero-ink)",
-        }}
-      >
-        <div className="bayan-container">
-          <div className="mx-auto max-w-[460px] text-center">
-            <p className="type-label mb-3" style={{ color: "var(--accent-soft)" }}>
+        {/* Hero Copy & Primary CTA directly below banner on exact same --bg cream ground */}
+        <div className="bayan-container pt-3 pb-7 md:pt-4 md:pb-8">
+          <div className="mx-auto max-w-[540px] text-center">
+            <p className="type-label m-0 mb-1.5" style={{ color: "var(--accent-text)" }}>
               أكاديمية بيان · إعداد وتأهيل معلمي اللغة العربية
             </p>
-            <h1 className="type-d1 m-0" style={{ color: "var(--hero-ink)" }}>
+            <h1
+              className="font-display m-0 text-[30px] leading-[36px] font-bold md:text-[38px] md:leading-[44px]"
+              style={{ color: "var(--ink)" }}
+            >
               منصّة أكاديمية بيان
             </h1>
             <p
-              className="font-display mt-2 mb-4 text-[26px] leading-[34px] font-semibold"
-              style={{ color: "var(--accent-soft)" }}
+              className="font-display mt-1 mb-2.5 text-[19px] leading-[26px] font-semibold md:text-[24px] md:leading-[32px]"
+              style={{ color: "var(--accent-text)" }}
             >
               لتأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها
             </p>
-            <p className="type-body-s mx-auto mb-7" style={{ color: "var(--hero-soft)" }}>
+            <p className="type-body-s mx-auto mb-5" style={{ color: "var(--ink-2)" }}>
               إعداد وتأهيل، وتدريب عملي على مهارات التدريس باحترافية. من هنا: التسجيل، ثم امتحان التأهيل، ثم الشهادة المعتمدة.
             </p>
 
-            <div className="flex flex-col gap-3">
+            <div className="mx-auto flex max-w-[460px] flex-col gap-2.5 sm:flex-row">
               <Button variant="gold" fullWidth href="/signup">
                 إنشاء حساب
               </Button>
-              <Link
-                href="/login"
-                className="bayan-btn w-full"
-                style={{
-                  backgroundColor: "transparent",
-                  color: "var(--hero-ink)",
-                  borderColor: "var(--panel-line)",
-                }}
-              >
+              <Button variant="secondary" fullWidth href="/login">
                 لديك حساب؟ تسجيل الدخول
-              </Link>
+              </Button>
             </div>
 
             <div
-              className="mt-5 flex items-center justify-center gap-2"
-              style={{ color: "var(--hero-soft)" }}
+              className="mt-3.5 flex items-center justify-center gap-2"
+              style={{ color: "var(--muted)" }}
             >
               <WhatsAppIcon size={18} />
               <span className="type-micro">
@@ -127,7 +111,7 @@ export default function LandingPage() {
       <section style={{ borderBottom: "1px solid var(--line)", backgroundColor: "var(--bg)" }}>
         <div className="bayan-container">
           <div className="mx-auto grid max-w-[760px] grid-cols-3 text-center">
-            <div className="py-6">
+            <div className="py-5">
               <div className="type-d1 tabular-nums" style={{ color: "var(--ink)" }}>
                 ٤٠
               </div>
@@ -136,7 +120,7 @@ export default function LandingPage() {
               </div>
             </div>
             <div
-              className="py-6"
+              className="py-5"
               style={{
                 borderInlineStart: "1px solid var(--line)",
                 borderInlineEnd: "1px solid var(--line)",
@@ -149,7 +133,7 @@ export default function LandingPage() {
                 دقيقة
               </div>
             </div>
-            <div className="py-6">
+            <div className="py-5">
               <div className="type-d1" style={{ color: "var(--ink)" }}>
                 شهادة
               </div>
@@ -164,7 +148,7 @@ export default function LandingPage() {
       <main className="bayan-container py-[40px] md:py-[64px]">
         <div className="flex flex-col gap-[40px] md:gap-[64px]">
           {/* مين إحنا */}
-          <section className="mx-auto w-full max-w-[760px]">
+          <section id="about" className="mx-auto w-full max-w-[760px] scroll-mt-16">
             <div className="type-label mb-2" style={{ color: "var(--accent-text)" }}>
               مين إحنا
             </div>
@@ -185,7 +169,7 @@ export default function LandingPage() {
           </section>
 
           {/* المنصة في ثلاث خطوات */}
-          <section className="mx-auto w-full max-w-[760px]">
+          <section id="steps" className="mx-auto w-full max-w-[760px] scroll-mt-16">
             <h2 className="type-d3 m-0 mb-5" style={{ color: "var(--ink)" }}>
               المنصة في ثلاث خطوات
             </h2>
@@ -211,7 +195,6 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Marching dashed connector (Section 13.2) */}
               <div aria-hidden="true" className="flex justify-center py-1">
                 <svg width="2" height="22" viewBox="0 0 2 22">
                   <line
@@ -335,8 +318,8 @@ export default function LandingPage() {
             </Card>
           </div>
 
-          {/* Section 12.1 & 13.7: مميزات المنصة (6 blocks, 3 with real inert HTML/CSS mocks) */}
-          <section className="w-full">
+          {/* مميزات المنصة — ALL 6 cards populated with real inert UI mocks */}
+          <section id="features" className="w-full scroll-mt-16">
             <h2 className="type-d3 m-0 mb-6" style={{ color: "var(--ink)" }}>
               مميزات المنصة
             </h2>
@@ -360,7 +343,10 @@ export default function LandingPage() {
                     <span className="type-micro font-semibold" style={{ color: "var(--ink)" }}>
                       أكاديمية بيان
                     </span>
-                    <span className="bayan-chip" style={{ backgroundColor: "var(--wa-bg)", color: "var(--wa-ink)" }}>
+                    <span
+                      className="bayan-chip"
+                      style={{ backgroundColor: "var(--wa-bg)", color: "var(--wa-ink)" }}
+                    >
                       واتساب
                     </span>
                   </div>
@@ -480,7 +466,7 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* 3. Icon Card: نتيجة بعد التسليم */}
+              {/* 3. Mock: Result Screen */}
               <div
                 data-reveal="hidden"
                 style={{ ["--reveal-delay" as string]: FEATURE_STAGGER[2] }}
@@ -488,14 +474,47 @@ export default function LandingPage() {
               >
                 <div
                   aria-hidden="true"
-                  className="flex aspect-[16/10] w-full items-center justify-center"
+                  className="pointer-events-none flex aspect-[16/10] w-full flex-col justify-between overflow-hidden p-3 select-none"
                   style={{
                     borderRadius: "14px",
-                    backgroundColor: "var(--surface-2)",
-                    color: "var(--brand)",
+                    border: "1px solid var(--line)",
+                    backgroundColor: "var(--bg)",
                   }}
                 >
-                  <CheckCircleIcon size={24} />
+                  <div className="flex items-center justify-between">
+                    <span className="type-micro font-semibold" style={{ color: "var(--ink)" }}>
+                      نتيجة الامتحان
+                    </span>
+                    <span
+                      className="bayan-chip"
+                      style={{ backgroundColor: "var(--ok-bg)", color: "var(--ok)" }}
+                    >
+                      ناجحة
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <div className="font-display text-[28px] leading-[32px] font-bold tabular-nums" style={{ color: "var(--ink)" }}>
+                      88%
+                    </div>
+                    <div className="type-micro tabular-nums" style={{ color: "var(--muted)" }}>
+                      ٣٥ من ٤٠ صحيحة
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <div
+                      className="h-[6px] w-full overflow-hidden"
+                      style={{ backgroundColor: "var(--surface-3)", borderRadius: "999px" }}
+                    >
+                      <div
+                        className="h-full"
+                        style={{ width: "88%", backgroundColor: "var(--brand)", borderRadius: "999px" }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between type-micro" style={{ color: "var(--muted)" }}>
+                      <span>درجة النجاح: 60%</span>
+                      <span>شهادة جاهزة</span>
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <h3 className="type-t2 m-0" style={{ color: "var(--ink)" }}>
@@ -531,7 +550,10 @@ export default function LandingPage() {
                       شهادة إتمام معتمدة
                     </div>
                   </div>
-                  <div className="flex w-full items-center justify-between pt-1" style={{ borderTop: "1px solid var(--line)" }}>
+                  <div
+                    className="flex w-full items-center justify-between pt-1"
+                    style={{ borderTop: "1px solid var(--line)" }}
+                  >
                     <span className="ltr-inline type-micro tabular-nums" dir="ltr" style={{ color: "var(--muted)" }}>
                       BYN-2026-0412
                     </span>
@@ -554,7 +576,7 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* 5. Icon Card: تحقّق من أي شهادة */}
+              {/* 5. Mock: Public Verification Page */}
               <div
                 data-reveal="hidden"
                 style={{ ["--reveal-delay" as string]: FEATURE_STAGGER[4] }}
@@ -562,14 +584,45 @@ export default function LandingPage() {
               >
                 <div
                   aria-hidden="true"
-                  className="flex aspect-[16/10] w-full items-center justify-center"
+                  className="pointer-events-none flex aspect-[16/10] w-full flex-col justify-between overflow-hidden p-3 select-none"
                   style={{
                     borderRadius: "14px",
+                    border: "1px solid var(--line)",
                     backgroundColor: "var(--surface-2)",
-                    color: "var(--ok)",
                   }}
                 >
-                  <ShieldIcon size={24} />
+                  <div className="flex items-center justify-between">
+                    <span className="type-micro font-semibold" style={{ color: "var(--ink)" }}>
+                      التحقّق العام
+                    </span>
+                    <span
+                      className="bayan-chip"
+                      style={{ backgroundColor: "var(--ok-bg)", color: "var(--ok)" }}
+                    >
+                      صحيحة ومعتمدة
+                    </span>
+                  </div>
+                  <div
+                    className="p-2"
+                    style={{
+                      backgroundColor: "var(--surface)",
+                      border: "1px solid var(--line)",
+                      borderRadius: "14px",
+                    }}
+                  >
+                    <div className="type-micro font-semibold" style={{ color: "var(--ink)" }}>
+                      سارة عبد الرحمن محمد
+                    </div>
+                    <div className="type-micro mt-0.5" style={{ color: "var(--muted)" }}>
+                      تأهيل معلمات العربية · 92%
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between type-micro" style={{ color: "var(--muted)" }}>
+                    <span className="ltr-inline tabular-nums" dir="ltr">
+                      /c/326X3XYB6AA2
+                    </span>
+                    <span>المركز البريطاني</span>
+                  </div>
                 </div>
                 <div>
                   <h3 className="type-t2 m-0" style={{ color: "var(--ink)" }}>
@@ -581,7 +634,7 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* 6. Icon Card: متابعة من الأكاديمية */}
+              {/* 6. Mock: Admin Tracking Dashboard */}
               <div
                 data-reveal="hidden"
                 style={{ ["--reveal-delay" as string]: FEATURE_STAGGER[5] }}
@@ -589,14 +642,72 @@ export default function LandingPage() {
               >
                 <div
                   aria-hidden="true"
-                  className="flex aspect-[16/10] w-full items-center justify-center"
+                  className="pointer-events-none flex aspect-[16/10] w-full flex-col justify-between overflow-hidden p-3 select-none"
                   style={{
                     borderRadius: "14px",
-                    backgroundColor: "var(--surface-2)",
-                    color: "var(--accent-text)",
+                    border: "1px solid var(--line)",
+                    backgroundColor: "var(--bg)",
                   }}
                 >
-                  <BarChartIcon size={24} />
+                  <div className="grid grid-cols-3 gap-1.5 text-center">
+                    <div
+                      className="p-1.5"
+                      style={{ backgroundColor: "var(--surface)", borderRadius: "14px", border: "1px solid var(--line)" }}
+                    >
+                      <div className="type-micro tabular-nums font-bold" style={{ color: "var(--ink)" }}>
+                        248
+                      </div>
+                      <div className="type-micro" style={{ color: "var(--muted)", fontSize: "9px" }}>
+                        المتقدمون
+                      </div>
+                    </div>
+                    <div
+                      className="p-1.5"
+                      style={{ backgroundColor: "var(--surface)", borderRadius: "14px", border: "1px solid var(--line)" }}
+                    >
+                      <div className="type-micro tabular-nums font-bold" style={{ color: "var(--ok)" }}>
+                        84%
+                      </div>
+                      <div className="type-micro" style={{ color: "var(--muted)", fontSize: "9px" }}>
+                        النجاح
+                      </div>
+                    </div>
+                    <div
+                      className="p-1.5"
+                      style={{ backgroundColor: "var(--surface)", borderRadius: "14px", border: "1px solid var(--line)" }}
+                    >
+                      <div className="type-micro tabular-nums font-bold" style={{ color: "var(--accent-text)" }}>
+                        96
+                      </div>
+                      <div className="type-micro" style={{ color: "var(--muted)", fontSize: "9px" }}>
+                        الشهادات
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <div
+                      className="flex items-center justify-between px-2.5 py-1"
+                      style={{ backgroundColor: "var(--surface)", borderRadius: "14px", border: "1px solid var(--line)" }}
+                    >
+                      <span className="type-micro" style={{ color: "var(--ink)" }}>
+                        فاطمة علي
+                      </span>
+                      <span className="type-micro font-semibold tabular-nums" style={{ color: "var(--ok)" }}>
+                        94%
+                      </span>
+                    </div>
+                    <div
+                      className="flex items-center justify-between px-2.5 py-1"
+                      style={{ backgroundColor: "var(--surface)", borderRadius: "14px", border: "1px solid var(--line)" }}
+                    >
+                      <span className="type-micro" style={{ color: "var(--ink)" }}>
+                        رحمة أحمد
+                      </span>
+                      <span className="type-micro" style={{ color: "var(--warn)" }}>
+                        قيد المراجعة
+                      </span>
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <h3 className="type-t2 m-0" style={{ color: "var(--ink)" }}>
@@ -610,7 +721,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* Section 12.2: إيه اللي بيميزنا */}
+          {/* إيه اللي بيميزنا */}
           <section className="w-full">
             <h2 className="type-d3 m-0 mb-6" style={{ color: "var(--ink)" }}>
               إيه اللي بيميزنا
@@ -661,11 +772,12 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* Section 12.3 & 12.4: الشهادة على الصفحة */}
+          {/* الشهادة على الصفحة */}
           <section
+            id="certificate"
             data-reveal="hidden"
             style={{ ["--reveal-delay" as string]: "0ms" }}
-            className="mx-auto w-full max-w-[1120px] py-[40px] md:py-[96px]"
+            className="mx-auto w-full max-w-[1120px] scroll-mt-16 py-[40px] md:py-[96px]"
           >
             <div className="mb-6 text-center">
               <h2 className="type-d2 m-0" style={{ color: "var(--ink)" }}>
@@ -714,7 +826,7 @@ export default function LandingPage() {
           </section>
 
           {/* أسئلة سريعة */}
-          <section className="mx-auto w-full max-w-[760px]">
+          <section id="faq" className="mx-auto w-full max-w-[760px] scroll-mt-16">
             <h2 className="type-d3 m-0 mb-5" style={{ color: "var(--ink)" }}>
               أسئلة سريعة
             </h2>

@@ -338,52 +338,56 @@ body {
   box-shadow: var(--shadow-1);
 }
 
-/* Section 13.3: Condensing TopBar */
+/* TopBar: always flush full-width at top edge (never floating card) */
 .bayan-topbar {
   position: sticky;
   top: 0;
   z-index: 40;
   width: 100%;
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    border-radius 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 
-.bayan-topbar-condensed {
-  margin-inline: auto;
-  max-width: 1120px;
-  transform: translateY(4px);
-  border-radius: 14px;
-  background-color: var(--surface) !important;
-  border: 1px solid var(--line) !important;
-  box-shadow: var(--shadow-1);
-}
-
-@media (min-width: 768px) {
-  .bayan-topbar-condensed {
-    transform: translateY(8px);
-  }
-}
-
-/* Section 11.2: Hero Artwork container */
+/* Hero Banner: full screen width without dead cream void, keeping CTA above the fold */
 .bayan-hero-frame {
   width: 100%;
-  aspect-ratio: 1080 / 1350;
+  background-color: var(--bg);
   overflow: hidden;
+  line-height: 0;
 }
 
 .bayan-hero-frame img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
+}
+
+@media (max-width: 767px) {
+  .bayan-hero-frame {
+    aspect-ratio: 1080 / 515;
+  }
+  .bayan-hero-frame img {
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
 }
 
 @media (min-width: 768px) {
   .bayan-hero-frame {
-    aspect-ratio: 2560 / 1100;
+    display: flex;
+    justify-content: center;
+  }
+  .bayan-hero-frame picture {
+    width: 100%;
+    max-width: 980px;
+  }
+  .bayan-hero-frame img {
+    width: 100%;
+    height: auto;
+    max-height: 360px;
+    object-fit: contain;
+    object-position: top center;
   }
 }
 

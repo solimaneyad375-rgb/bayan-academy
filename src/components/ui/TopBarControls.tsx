@@ -11,6 +11,14 @@ export interface TopBarUserInfo {
   isAdmin: boolean;
 }
 
+const LANDING_LINKS = [
+  { href: "/#about", label: "عن الأكاديمية" },
+  { href: "/#steps", label: "الخطوات" },
+  { href: "/#features", label: "المميزات" },
+  { href: "/#certificate", label: "الشهادة" },
+  { href: "/#faq", label: "الأسئلة" },
+];
+
 export function TopBarClient({
   title,
   subtitle,
@@ -26,7 +34,6 @@ export function TopBarClient({
 }) {
   const router = useRouter();
   const [dark, setDark] = useState(false);
-  const [condensed, setCondensed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -62,27 +69,6 @@ export function TopBarClient({
     return () => mq?.removeEventListener("change", onMediaChange);
   }, []);
 
-  // Section 13.3: Landing bar condenses once on first scroll and stays condensed
-  useEffect(() => {
-    if (!landing) return;
-    const rafCheck = window.requestAnimationFrame(() => {
-      if (window.scrollY > 12) {
-        setCondensed(true);
-      }
-    });
-    const onScroll = () => {
-      if (window.scrollY > 12) {
-        setCondensed(true);
-        window.removeEventListener("scroll", onScroll);
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(rafCheck);
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, [landing]);
-
   useEffect(() => {
     if (!menuOpen) return;
     const onDocClick = (e: MouseEvent) => {
@@ -114,55 +100,83 @@ export function TopBarClient({
     router.refresh();
   }
 
-  const onDarkHeroHeader = landing && !condensed;
   const initial = user?.fullName.trim().charAt(0) || "م";
 
   return (
     <header
-      className={`bayan-topbar ${condensed ? "bayan-topbar-condensed" : ""}`}
+      className="bayan-topbar"
       style={{
         paddingTop: "env(safe-area-inset-top)",
-        backgroundColor: onDarkHeroHeader ? "var(--hero)" : "var(--bg)",
-        borderBottom: condensed
-          ? undefined
-          : `1px solid ${onDarkHeroHeader ? "var(--panel-line)" : "var(--line)"}`,
       }}
     >
-      <div
-        className={`mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 px-[20px] ${
-          condensed ? "h-[64px]" : "h-[56px]"
-        }`}
-      >
+      <div className="bayan-container flex h-[56px] items-center justify-between gap-2">
         {/* Leading edge: Logo + Name */}
-        <Link href={logoHref} className="flex min-w-0 items-center gap-2.5 no-underline">
+        <Link href={logoHref} className="flex min-w-0 shrink-0 items-center gap-2 no-underline">
           <Image
             src="/logo.png"
             alt="شعار أكاديمية بيان"
             width={34}
             height={34}
-            className="h-[34px] w-[34px] shrink-0 object-contain max-[380px]:h-[30px] max-[380px]:w-[30px]"
+            className="h-[34px] w-[34px] shrink-0 object-contain max-[400px]:h-[30px] max-[400px]:w-[30px]"
             style={{ borderRadius: "14px" }}
           />
           <div className="min-w-0">
-            <div
-              className="type-t2 truncate"
-              style={{ color: onDarkHeroHeader ? "var(--hero-ink)" : "var(--ink)" }}
-            >
+            <div className="type-t2 truncate max-[400px]:text-[14px]" style={{ color: "var(--ink)" }}>
               {title}
             </div>
             {subtitle ? (
-              <div
-                className="type-micro truncate max-[400px]:hidden"
-                style={{ color: onDarkHeroHeader ? "var(--hero-soft)" : "var(--muted)" }}
-              >
+              <div className="type-micro hidden truncate lg:block" style={{ color: "var(--muted)" }}>
                 {subtitle}
               </div>
             ) : null}
           </div>
         </Link>
 
-        {/* Trailing edge: Account control + Theme toggle side by side */}
-        <div className="flex shrink-0 items-center gap-2">
+        {/* Center Navigation Links */}
+        <nav
+          aria-label="التنقل الرئيسي"
+          className="hidden items-center gap-5 md:flex"
+        >
+          {landing
+            ? LANDING_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="type-label no-underline transition-colors hover:opacity-80"
+                  style={{ color: "var(--ink-2)" }}
+                >
+                  {item.label}
+                </Link>
+              ))
+            : (
+              <>
+                <Link
+                  href="/#about"
+                  className="type-label no-underline transition-colors hover:opacity-80"
+                  style={{ color: "var(--ink-2)" }}
+                >
+                  عن الأكاديمية
+                </Link>
+                <Link
+                  href={user ? "/home" : "/#steps"}
+                  className="type-label no-underline transition-colors hover:opacity-80"
+                  style={{ color: "var(--ink-2)" }}
+                >
+                  {user ? "لوحتي" : "الخطوات"}
+                </Link>
+                <Link
+                  href={user ? "/exams" : "/#certificate"}
+                  className="type-label no-underline transition-colors hover:opacity-80"
+                  style={{ color: "var(--ink-2)" }}
+                >
+                  {user ? "الامتحانات" : "الشهادة"}
+                </Link>
+              </>
+            )}
+        </nav>
+
+        {/* Trailing edge: Signup + Login (or Account) + Theme toggle */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {user ? (
             <div ref={menuRef} className="relative">
               <button
@@ -172,8 +186,8 @@ export function TopBarClient({
                 aria-label="قائمة الحساب"
                 className="flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full font-display text-[15px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus)]"
                 style={{
-                  backgroundColor: onDarkHeroHeader ? "var(--accent)" : "var(--brand)",
-                  color: onDarkHeroHeader ? "var(--accent-ink)" : "var(--brand-ink)",
+                  backgroundColor: "var(--brand)",
+                  color: "var(--brand-ink)",
                   border: "1px solid transparent",
                 }}
               >
@@ -201,6 +215,14 @@ export function TopBarClient({
                     </Link>
                   ) : null}
                   <Link
+                    href="/home"
+                    onClick={() => setMenuOpen(false)}
+                    className="type-body-s block px-3 py-2 no-underline"
+                    style={{ color: "var(--ink)", borderRadius: "14px" }}
+                  >
+                    الرئيسية
+                  </Link>
+                  <Link
                     href="/account"
                     onClick={() => setMenuOpen(false)}
                     className="type-body-s block px-3 py-2 no-underline"
@@ -220,31 +242,44 @@ export function TopBarClient({
               ) : null}
             </div>
           ) : (
-            <Link
-              href="/login"
-              className="type-label inline-flex h-[40px] items-center justify-center px-3.5 no-underline transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus)]"
-              style={{
-                borderRadius: "14px",
-                backgroundColor: onDarkHeroHeader ? "transparent" : "var(--surface)",
-                color: onDarkHeroHeader ? "var(--hero-ink)" : "var(--ink)",
-                border: `1px solid ${onDarkHeroHeader ? "var(--panel-line)" : "var(--line-strong)"}`,
-              }}
-            >
-              تسجيل الدخول
-            </Link>
+            <>
+              <Link
+                href="/signup"
+                className="type-label inline-flex h-[36px] items-center justify-center px-2.5 no-underline transition-colors sm:h-[40px] sm:px-3.5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus)]"
+                style={{
+                  borderRadius: "14px",
+                  backgroundColor: "var(--accent)",
+                  color: "var(--accent-ink)",
+                }}
+              >
+                إنشاء حساب
+              </Link>
+              <Link
+                href="/login"
+                className="type-label inline-flex h-[36px] items-center justify-center px-2.5 no-underline transition-colors sm:h-[40px] sm:px-3.5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus)]"
+                style={{
+                  borderRadius: "14px",
+                  backgroundColor: "var(--surface)",
+                  color: "var(--ink)",
+                  border: "1px solid var(--line-strong)",
+                }}
+              >
+                تسجيل الدخول
+              </Link>
+            </>
           )}
 
-          {/* Theme toggle immediately to the left (outside) of account control */}
+          {/* Theme toggle immediately to the left (outside) of account controls */}
           <button
             type="button"
             onClick={handleToggleTheme}
             aria-label={dark ? "الوضع الداكن" : "الوضع الفاتح"}
             title={dark ? "الوضع الداكن" : "الوضع الفاتح"}
-            className="flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus)]"
+            className="flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center bg-transparent transition-colors sm:h-[40px] sm:w-[40px] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus)]"
             style={{
               borderRadius: "14px",
-              border: `1px solid ${onDarkHeroHeader ? "var(--panel-line)" : "var(--line-strong)"}`,
-              color: onDarkHeroHeader ? "var(--hero-ink)" : "var(--ink)",
+              border: "1px solid var(--line-strong)",
+              color: "var(--ink)",
             }}
           >
             {dark ? <MoonIcon size={20} /> : <SunIcon size={20} />}
