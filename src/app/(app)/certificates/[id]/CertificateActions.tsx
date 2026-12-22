@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CopyIcon, DownloadIcon, ImageIcon } from "@/components/ui/Icons";
 import { useToast } from "@/components/ui/ToastProvider";
+import { downloadBlobFile } from "@/lib/download";
 
 export function CertificateActions({
   certificateId,
@@ -30,17 +31,10 @@ export function CertificateActions({
     if (downloading) return;
     setDownloading(kind);
     try {
-      const res = await fetch(`/api/certificates/${certificateId}/${kind}`);
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = `certificate-${serialNumber}.${kind}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      await downloadBlobFile(
+        `/api/certificates/${certificateId}/${kind}`,
+        `certificate-${serialNumber}.${kind}`
+      );
     } catch {
       toast(
         kind === "pdf" ? "تعذر تنزيل ملف PDF، حاولي مجددًا" : "تعذر حفظ الصورة، حاولي مجددًا",

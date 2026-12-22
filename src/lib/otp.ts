@@ -180,7 +180,6 @@ export async function verifyOtpSubmission({
 
   if (!matched) {
     const nextAttempts = latest.attempts + 1;
-    // Spec section 4 item 4: "at most 5 verification attempts. On the sixth wrong attempt the code is void"
     const shouldVoid = nextAttempts >= MAX_VERIFY_ATTEMPTS;
 
     await db.otpCode.update({

@@ -97,7 +97,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Type Scale (Section 2.3) */
+/* Type scale */
 .font-display {
   font-family: var(--font-display), "El Messiri", "Alexandria", serif;
 }
@@ -207,7 +207,7 @@ body {
   transform: scaleX(-1);
 }
 
-/* Components (Section 2.7) */
+/* UI components */
 .bayan-btn {
   height: 52px;
   padding-inline: 20px;
@@ -348,50 +348,30 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
-/* Hero Banner: full screen width without dead cream void, keeping CTA above the fold */
+/* Hero banner: container matches loaded image aspect ratio per breakpoint */
 .bayan-hero-frame {
   width: 100%;
+  aspect-ratio: 1080 / 473;
   background-color: var(--bg);
   overflow: hidden;
   line-height: 0;
 }
 
+.bayan-hero-frame picture,
 .bayan-hero-frame img {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
-}
-
-@media (max-width: 767px) {
-  .bayan-hero-frame {
-    aspect-ratio: 1080 / 515;
-  }
-  .bayan-hero-frame img {
-    height: 100%;
-    object-fit: cover;
-    object-position: top center;
-  }
+  object-fit: cover;
 }
 
 @media (min-width: 768px) {
   .bayan-hero-frame {
-    display: flex;
-    justify-content: center;
-  }
-  .bayan-hero-frame picture {
-    width: 100%;
-    max-width: 980px;
-  }
-  .bayan-hero-frame img {
-    width: 100%;
-    height: auto;
-    max-height: 360px;
-    object-fit: contain;
-    object-position: top center;
+    aspect-ratio: 2560 / 1100;
   }
 }
 
-/* Section 13.1: One scroll motion */
+/* Scroll reveal */
 [data-reveal] {
   opacity: 0;
   transform: translateY(30px);
@@ -405,7 +385,7 @@ body {
   transform: translateY(0);
 }
 
-/* Section 13.2: Ambient loops (under 2s, separate from reveal) */
+/* Ambient loops */
 @keyframes bayan-blink {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }
@@ -434,7 +414,6 @@ body {
   animation: bayan-march 1.6s linear infinite;
 }
 
-/* Section 13.6: Turn everything off cleanly under prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] {
     opacity: 1 !important;

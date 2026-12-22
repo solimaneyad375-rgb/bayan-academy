@@ -5,6 +5,7 @@ import { CertificateSheet } from "@/components/certificate/CertificateSheet";
 import { Button } from "@/components/ui/Button";
 import { DownloadIcon, ImageIcon } from "@/components/ui/Icons";
 import { useToast } from "@/components/ui/ToastProvider";
+import { downloadBlobFile } from "@/lib/download";
 
 export function CertificateShowcaseClient({
   serialNumber,
@@ -17,24 +18,14 @@ export function CertificateShowcaseClient({
   const [expanded, setExpanded] = useState(false);
   const [downloading, setDownloading] = useState<"pdf" | "png" | null>(null);
 
-  async function triggerRealDownload(kind: "pdf" | "png") {
+  async function handleDownload(kind: "pdf" | "png") {
     if (downloading) return;
     setDownloading(kind);
-    const url = `/api/public/sample-certificate/${kind}`;
-    const filename = `certificate-${serialNumber}.${kind}`;
-
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Failed");
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      await downloadBlobFile(
+        `/api/public/sample-certificate/${kind}`,
+        `certificate-${serialNumber}.${kind}`
+      );
     } catch {
       toast(
         kind === "pdf" ? "تعذر تنزيل ملف PDF، حاولي مجددًا" : "تعذر حفظ الصورة، حاولي مجددًا",
@@ -59,7 +50,6 @@ export function CertificateShowcaseClient({
 
   return (
     <div className="w-full">
-      {/* Tappable on mobile to open full-size view */}
       <button
         type="button"
         onClick={() => setExpanded(true)}
@@ -69,7 +59,6 @@ export function CertificateShowcaseClient({
         <CertificateSheet {...sheetProps} />
       </button>
 
-      {/* Mobile full-size lightbox */}
       {expanded ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 md:hidden"
@@ -87,13 +76,12 @@ export function CertificateShowcaseClient({
         </div>
       ) : null}
 
-      {/* Two side-by-side real download buttons */}
       <div className="mx-auto mt-6 grid max-w-[460px] grid-cols-2 gap-3">
         <Button
           variant="primary"
           fullWidth
           disabled={downloading !== null}
-          onClick={() => triggerRealDownload("pdf")}
+          onClick={() => handleDownload("pdf")}
         >
           <DownloadIcon size={18} />
           <span>{downloading === "pdf" ? "جاري التحضير..." : "تنزيل PDF"}</span>
@@ -103,7 +91,7 @@ export function CertificateShowcaseClient({
           variant="secondary"
           fullWidth
           disabled={downloading !== null}
-          onClick={() => triggerRealDownload("png")}
+          onClick={() => handleDownload("png")}
         >
           <ImageIcon size={18} />
           <span>{downloading === "png" ? "جاري التحضير..." : "حفظ صورة"}</span>

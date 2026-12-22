@@ -8,7 +8,7 @@ export function LandingMotion() {
   useEffect(() => {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-    // 13.4: 3px accent progress bar synced on scroll via requestAnimationFrame (no CSS transition)
+    // Top reading progress line updated via rAF without CSS lag
     let rafId = 0;
     const updateProgress = () => {
       rafId = 0;
@@ -30,7 +30,7 @@ export function LandingMotion() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
-    // 13.1: Single IntersectionObserver across [data-reveal] nodes; never replays
+    // Reveal cards once on first intersection
     const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     if (reduced || typeof IntersectionObserver === "undefined") {
       nodes.forEach((n) => n.setAttribute("data-reveal", "visible"));

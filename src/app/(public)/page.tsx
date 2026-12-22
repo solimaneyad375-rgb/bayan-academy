@@ -23,15 +23,13 @@ export default function LandingPage() {
         landing
       />
 
-      {/* Unified Above-The-Fold Hero on Seamless Cream Ground (--bg) */}
       <section style={{ backgroundColor: "var(--bg)", borderBottom: "1px solid var(--line)" }}>
-        {/* Responsive Hero Banner trimmed of blank lower void on mobile & sized cleanly for 1440/1920 */}
         <div className="bayan-hero-frame">
           <picture>
             <source
               type="image/avif"
               media="(max-width: 767px)"
-              srcSet="/hero/bayan-hero-1080.avif"
+              srcSet="/hero/bayan-hero-band-1080.avif"
               sizes="100vw"
             />
             <source
@@ -43,7 +41,7 @@ export default function LandingPage() {
             <source
               type="image/webp"
               media="(max-width: 767px)"
-              srcSet="/hero/bayan-hero-1080.webp"
+              srcSet="/hero/bayan-hero-band-1080.webp"
               sizes="100vw"
             />
             <source
@@ -63,29 +61,22 @@ export default function LandingPage() {
           </picture>
         </div>
 
-        {/* Hero Copy & Primary CTA directly below banner on exact same --bg cream ground */}
-        <div className="bayan-container pt-3 pb-7 md:pt-4 md:pb-8">
-          <div className="mx-auto max-w-[540px] text-center">
-            <p className="type-label m-0 mb-1.5" style={{ color: "var(--accent-text)" }}>
-              أكاديمية بيان · إعداد وتأهيل معلمي اللغة العربية
-            </p>
+        <div className="bayan-container pt-3 pb-5 md:pt-2.5 md:pb-4">
+          <div className="mx-auto max-w-[780px] text-center">
             <h1
-              className="font-display m-0 text-[30px] leading-[36px] font-bold md:text-[38px] md:leading-[44px]"
+              className="font-display m-0 text-[28px] leading-[34px] font-bold md:text-[32px] md:leading-[38px]"
               style={{ color: "var(--ink)" }}
             >
-              منصّة أكاديمية بيان
+              منصّة أكاديمية بيان{" "}
+              <span style={{ color: "var(--accent-text)" }} className="font-semibold">
+                لتأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها
+              </span>
             </h1>
-            <p
-              className="font-display mt-1 mb-2.5 text-[19px] leading-[26px] font-semibold md:text-[24px] md:leading-[32px]"
-              style={{ color: "var(--accent-text)" }}
-            >
-              لتأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها
-            </p>
-            <p className="type-body-s mx-auto mb-5" style={{ color: "var(--ink-2)" }}>
+            <p className="type-body-s mx-auto mt-1 mb-3.5 max-w-[600px]" style={{ color: "var(--ink-2)" }}>
               إعداد وتأهيل، وتدريب عملي على مهارات التدريس باحترافية. من هنا: التسجيل، ثم امتحان التأهيل، ثم الشهادة المعتمدة.
             </p>
 
-            <div className="mx-auto flex max-w-[460px] flex-col gap-2.5 sm:flex-row">
+            <div className="mx-auto flex max-w-[460px] flex-col gap-2 sm:flex-row">
               <Button variant="gold" fullWidth href="/signup">
                 إنشاء حساب
               </Button>
@@ -95,10 +86,10 @@ export default function LandingPage() {
             </div>
 
             <div
-              className="mt-3.5 flex items-center justify-center gap-2"
+              className="mt-2.5 flex items-center justify-center gap-2"
               style={{ color: "var(--muted)" }}
             >
-              <WhatsAppIcon size={18} />
+              <WhatsAppIcon size={16} />
               <span className="type-micro">
                 كود التحقق يصلك على واتساب، ويُفعَّل الحساب فور إدخاله
               </span>

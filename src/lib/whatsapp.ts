@@ -1,7 +1,6 @@
 /**
- * Section 5: WhatsApp OTP Provider Adapter
- * Production: Meta WhatsApp Cloud API
- * Development (NODE_ENV !== "production"): logs code to console & returns devCode for local e2e testing.
+ * WhatsApp OTP adapter.
+ * Uses Meta WhatsApp Cloud API in production and a console logger in development.
  */
 
 export interface SendOtpResult {

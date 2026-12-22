@@ -28,7 +28,7 @@ export async function POST(
     return NextResponse.json({ error: "المحاولة غير موجودة" }, { status: 404 });
   }
 
-  // Enforce Section 8 rule: Admins cannot view or edit answers while an attempt is live!
+  // Keep live attempt answers hidden until submission
   if (
     attempt.status === AttemptStatus.IN_PROGRESS ||
     attempt.status === AttemptStatus.NOT_STARTED
