@@ -61,7 +61,18 @@ function sameStringSets(a: string[], b: string[]): boolean {
   return a.every((val, idx) => val === b[idx]);
 }
 
-export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?: string) {
+export interface IncomingAnswerInput {
+  questionId: string;
+  selectedOption?: string | null;
+  selectedOptions?: string[] | null;
+  essayText?: string | null;
+}
+
+export async function gradeAndFinalizeAttempt(
+  attemptId: string,
+  approverUserId?: string,
+  incomingAnswers?: IncomingAnswerInput[]
+) {
   const attempt = await db.examAttempt.findUnique({
     where: { id: attemptId },
     include: {
@@ -73,10 +84,10 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
       answers: true,
       candidate: {
         include: {
-          user: true,
+          user: { select: { fullName: true } },
         },
       },
-      certificates: true,
+      certificates: { orderBy: { revision: "desc" }, take: 1 },
     },
   });
 
@@ -84,12 +95,42 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
     throw new Error("المحاولة غير موجودة.");
   }
 
-  // Idempotent return if already finalized and not triggered by manual examiner grading
   if (attempt.status === AttemptStatus.GRADED && !approverUserId) {
     return attempt;
   }
 
-  const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a]));
+  const answerMap = new Map(
+    attempt.answers.map((a) => [
+      a.questionId,
+      {
+        selectedOption: a.selectedOption,
+        selectedOptionsJson: a.selectedOptionsJson,
+        essayText: a.essayText,
+        graderNote: a.graderNote,
+        pointsAwarded: a.pointsAwarded,
+      },
+    ])
+  );
+
+  if (incomingAnswers && incomingAnswers.length > 0) {
+    for (const ans of incomingAnswers) {
+      const prev = answerMap.get(ans.questionId);
+      answerMap.set(ans.questionId, {
+        selectedOption:
+          ans.selectedOption !== undefined ? ans.selectedOption : (prev?.selectedOption ?? null),
+        selectedOptionsJson:
+          ans.selectedOptions !== undefined
+            ? ans.selectedOptions
+              ? JSON.stringify(ans.selectedOptions)
+              : null
+            : (prev?.selectedOptionsJson ?? null),
+        essayText: ans.essayText !== undefined ? ans.essayText : (prev?.essayText ?? null),
+        graderNote: prev?.graderNote ?? null,
+        pointsAwarded: prev?.pointsAwarded ?? null,
+      });
+    }
+  }
+
   const orderPayload = parseAttemptOrderPayload(attempt.questionOrderJson);
   const useBankScoring = isCountBasedExam({
     examId: attempt.exam.id,
@@ -102,11 +143,18 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
   let maxPossibleScore = 0;
   let correctCount = 0;
   let hasUngradedEssay = false;
+  const now = new Date();
 
-  const updates: Array<{
+  const gradedRows: Array<{
+    attemptId: string;
     questionId: string;
+    selectedOption: string | null;
+    selectedOptionsJson: string | null;
+    essayText: string | null;
+    graderNote: string | null;
     isCorrect: boolean | null;
     pointsAwarded: number | null;
+    gradedAt: Date;
   }> = [];
 
   if (useBankScoring) {
@@ -120,10 +168,16 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
       });
       autoScore += result.pointsAwarded;
       if (result.isCorrect) correctCount += 1;
-      updates.push({
+      gradedRows.push({
+        attemptId: attempt.id,
         questionId: question.id,
+        selectedOption: ans?.selectedOption ?? null,
+        selectedOptionsJson: ans?.selectedOptionsJson ?? null,
+        essayText: ans?.essayText ?? null,
+        graderNote: ans?.graderNote ?? null,
         isCorrect: result.isCorrect,
         pointsAwarded: result.pointsAwarded,
+        gradedAt: now,
       });
     }
   } else {
@@ -141,10 +195,16 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
         autoScore += pts;
         if (isRight) correctCount += 1;
 
-        updates.push({
+        gradedRows.push({
+          attemptId: attempt.id,
           questionId: question.id,
+          selectedOption: ans?.selectedOption ?? null,
+          selectedOptionsJson: ans?.selectedOptionsJson ?? null,
+          essayText: ans?.essayText ?? null,
+          graderNote: ans?.graderNote ?? null,
           isCorrect: isRight,
           pointsAwarded: pts,
+          gradedAt: now,
         });
       } else if (question.type === QuestionType.MULTIPLE_SELECT) {
         const expected = parseOptionsArray(question.correctOptionsJson);
@@ -154,20 +214,47 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
         autoScore += pts;
         if (isRight) correctCount += 1;
 
-        updates.push({
+        gradedRows.push({
+          attemptId: attempt.id,
           questionId: question.id,
+          selectedOption: ans?.selectedOption ?? null,
+          selectedOptionsJson: ans?.selectedOptionsJson ?? null,
+          essayText: ans?.essayText ?? null,
+          graderNote: ans?.graderNote ?? null,
           isCorrect: isRight,
           pointsAwarded: pts,
+          gradedAt: now,
         });
       } else {
-        // ESSAY question
         if (ans && ans.pointsAwarded !== null && ans.pointsAwarded !== undefined) {
           manualScore += ans.pointsAwarded;
           if (ans.pointsAwarded >= question.points * 0.6) {
             correctCount += 1;
           }
+          gradedRows.push({
+            attemptId: attempt.id,
+            questionId: question.id,
+            selectedOption: null,
+            selectedOptionsJson: null,
+            essayText: ans.essayText ?? null,
+            graderNote: ans.graderNote ?? null,
+            isCorrect: ans.pointsAwarded >= question.points * 0.6,
+            pointsAwarded: ans.pointsAwarded,
+            gradedAt: now,
+          });
         } else {
           hasUngradedEssay = true;
+          gradedRows.push({
+            attemptId: attempt.id,
+            questionId: question.id,
+            selectedOption: null,
+            selectedOptionsJson: null,
+            essayText: ans?.essayText ?? null,
+            graderNote: ans?.graderNote ?? null,
+            isCorrect: null,
+            pointsAwarded: null,
+            gradedAt: now,
+          });
         }
       }
     }
@@ -178,7 +265,6 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
     maxPossibleScore > 0 ? Math.round((rawTotal / maxPossibleScore) * 1000) / 10 : 0;
   const storedScore = useBankScoring ? correctCount : percentage;
 
-  const now = new Date();
   const submittedAt = attempt.submittedAt ?? now;
   const startedAt = attempt.startedAt ?? submittedAt;
   const diffMinutes = Math.max(
@@ -200,73 +286,53 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
         : CandidateStatus.FAILED;
 
   const finalized = await db.$transaction(async (tx) => {
-    for (const u of updates) {
-      await tx.attemptAnswer.upsert({
-        where: {
-          attemptId_questionId: {
-            attemptId: attempt.id,
-            questionId: u.questionId,
-          },
-        },
-        update: {
-          isCorrect: u.isCorrect,
-          pointsAwarded: u.pointsAwarded,
-          gradedAt: now,
-        },
-        create: {
-          attemptId: attempt.id,
-          questionId: u.questionId,
-          isCorrect: u.isCorrect,
-          pointsAwarded: u.pointsAwarded,
-          gradedAt: now,
-        },
+    await tx.attemptAnswer.deleteMany({
+      where: { attemptId: attempt.id },
+    });
+
+    if (gradedRows.length > 0) {
+      await tx.attemptAnswer.createMany({
+        data: gradedRows,
       });
     }
 
-    const updatedAttempt = await tx.examAttempt.update({
-      where: { id: attempt.id },
-      data: {
-        status: nextStatus,
-        submittedAt,
-        timeSpentMinutes: attempt.timeSpentMinutes ?? cappedMinutes,
-        autoScore,
-        manualScore,
-        totalScore: storedScore,
-        maxPossibleScore,
-        correctCount,
-        totalQuestions: useBankScoring ? BANK_SIZE : attempt.exam.questions.length,
-        passed,
-        approvedById: approverUserId ?? attempt.approvedById,
-        resultApprovedAt: !hasUngradedEssay ? now : attempt.resultApprovedAt,
-      },
-      include: {
-        exam: true,
-        candidate: { include: { user: true } },
-        certificates: { orderBy: { revision: "desc" } },
-      },
-    });
-
-    await tx.candidateProfile.update({
-      where: { id: attempt.candidateId },
-      data: { status: nextCandidateStatus },
-    });
+    const [updatedAttempt] = await Promise.all([
+      tx.examAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: nextStatus,
+          submittedAt,
+          timeSpentMinutes: attempt.timeSpentMinutes ?? cappedMinutes,
+          autoScore,
+          manualScore,
+          totalScore: storedScore,
+          maxPossibleScore,
+          correctCount,
+          totalQuestions: useBankScoring ? BANK_SIZE : attempt.exam.questions.length,
+          passed,
+          approvedById: approverUserId ?? attempt.approvedById,
+          resultApprovedAt: !hasUngradedEssay ? now : attempt.resultApprovedAt,
+        },
+        include: {
+          exam: true,
+          candidate: { include: { user: { select: { fullName: true } } } },
+          certificates: { orderBy: { revision: "desc" }, take: 1 },
+        },
+      }),
+      tx.candidateProfile.update({
+        where: { id: attempt.candidateId },
+        data: { status: nextCandidateStatus },
+      }),
+    ]);
 
     return updatedAttempt;
   });
 
-  // Auto-issue certificate immediately on pass when no essay review is pending
   if (!hasUngradedEssay && passed === true) {
-    await issueCertificateForAttempt(finalized.id);
+    await issueCertificateForAttempt(finalized.id, { generateFiles: false });
   }
 
-  return db.examAttempt.findUniqueOrThrow({
-    where: { id: finalized.id },
-    include: {
-      exam: true,
-      candidate: { include: { user: true } },
-      certificates: { orderBy: { revision: "desc" } },
-    },
-  });
+  return finalized;
 }
 
 /**

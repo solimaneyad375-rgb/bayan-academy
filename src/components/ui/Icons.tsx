@@ -250,3 +250,23 @@ export function EyeOffIcon({ size = 20, className }: IconProps) {
     </svg>
   );
 }
+
+export function XIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+export function SpinnerIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg
+      {...baseProps(size, `animate-spin ${className ?? ""}`)}
+      strokeWidth={2}
+    >
+      <circle cx="12" cy="12" r="9" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" />
+    </svg>
+  );
+}

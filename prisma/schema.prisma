@@ -117,6 +117,7 @@ model AuditLog {
 
   @@index([action, createdAt])
   @@index([phone, createdAt])
+  @@index([userId])
 }
 
 model Exam {
@@ -255,6 +256,7 @@ model AttemptAnswer {
   updatedAt           DateTime    @updatedAt
 
   @@unique([attemptId, questionId])
+  @@index([questionId])
 }
 
 model Certificate {
@@ -285,4 +287,6 @@ model Certificate {
   createdAt        DateTime          @default(now())
 
   @@index([attemptId])
+  @@index([candidateId])
+  @@index([examId])
 }

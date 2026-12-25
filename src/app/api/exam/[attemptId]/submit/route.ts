@@ -31,18 +31,21 @@ export async function POST(
       return NextResponse.json({ error: "يجب تسجيل الدخول أولًا." }, { status: 401 });
     }
 
-    const { attemptId } = await context.params;
+    const [{ attemptId }, rawBody] = await Promise.all([
+      context.params,
+      request.json().catch(() => ({})),
+    ]);
     const profile = await ensureCandidateProfile(user.id);
 
     const attempt = await db.examAttempt.findUnique({
       where: { id: attemptId },
+      select: { id: true, candidateId: true, status: true },
     });
 
     if (!attempt || attempt.candidateId !== profile.id) {
       return NextResponse.json({ error: "المحاولة غير موجودة." }, { status: 404 });
     }
 
-    // Idempotent return if already submitted
     if (
       attempt.status === AttemptStatus.GRADED ||
       attempt.status === AttemptStatus.PENDING_GRADING
@@ -54,43 +57,10 @@ export async function POST(
       });
     }
 
-    const rawBody = await request.json().catch(() => ({}));
     const parsed = submitSchema.safeParse(rawBody);
     const answers = parsed.success ? parsed.data?.answers : undefined;
 
-    if (answers && answers.length > 0) {
-      for (const ans of answers) {
-        await db.attemptAnswer.upsert({
-          where: {
-            attemptId_questionId: {
-              attemptId: attempt.id,
-              questionId: ans.questionId,
-            },
-          },
-          update: {
-            selectedOption: ans.selectedOption ?? undefined,
-            selectedOptionsJson:
-              ans.selectedOptions !== undefined
-                ? ans.selectedOptions
-                  ? JSON.stringify(ans.selectedOptions)
-                  : null
-                : undefined,
-            essayText: ans.essayText ?? undefined,
-          },
-          create: {
-            attemptId: attempt.id,
-            questionId: ans.questionId,
-            selectedOption: ans.selectedOption ?? null,
-            selectedOptionsJson: ans.selectedOptions
-              ? JSON.stringify(ans.selectedOptions)
-              : null,
-            essayText: ans.essayText ?? null,
-          },
-        });
-      }
-    }
-
-    await gradeAndFinalizeAttempt(attempt.id);
+    await gradeAndFinalizeAttempt(attempt.id, undefined, answers);
 
     return NextResponse.json({
       ok: true,
@@ -98,6 +68,6 @@ export async function POST(
     });
   } catch (error) {
     console.error("[EXAM SUBMIT ERROR]", error);
-    return NextResponse.json({ error: "تعذر تسليم الامتحان." }, { status: 500 });
+    return NextResponse.json({ error: "تعذر تسليم الامتحان حاليًا." }, { status: 500 });
   }
 }

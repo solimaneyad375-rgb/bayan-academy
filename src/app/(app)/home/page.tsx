@@ -18,26 +18,66 @@ export default async function HomePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  const profile = await ensureCandidateProfile(user.id);
-  await closeExpiredAttempts({ candidateId: profile.id });
+  const profile = user.candidateProfile ?? (await ensureCandidateProfile(user.id));
 
   const [publishedExams, attempts, certificates] = await Promise.all([
     db.exam.findMany({
       where: { status: ExamStatus.PUBLISHED },
-      include: { _count: { select: { questions: true } } },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        durationMinutes: true,
+        _count: { select: { questions: true } },
+      },
       orderBy: { publishedAt: "desc" },
     }),
     db.examAttempt.findMany({
       where: { candidateId: profile.id },
-      include: { exam: { include: { _count: { select: { questions: true } } } } },
+      select: {
+        id: true,
+        examId: true,
+        status: true,
+        expiresAt: true,
+        retakeAllowed: true,
+        totalScore: true,
+        correctCount: true,
+        totalQuestions: true,
+        maxPossibleScore: true,
+        passed: true,
+        exam: {
+          select: {
+            title: true,
+            durationMinutes: true,
+            _count: { select: { questions: true } },
+          },
+        },
+      },
       orderBy: { updatedAt: "desc" },
     }),
     db.certificate.findMany({
       where: { candidateId: profile.id, status: "ISSUED" },
+      select: {
+        id: true,
+        examTitle: true,
+        scorePercentage: true,
+        serialNumber: true,
+        verificationCode: true,
+        candidateName: true,
+        partnerName: true,
+      },
       orderBy: { issuedAt: "desc" },
       take: 1,
     }),
   ]);
+
+  const now = new Date();
+  const hasExpired = attempts.some(
+    (a) => a.status === AttemptStatus.IN_PROGRESS && a.expiresAt && a.expiresAt <= now
+  );
+  if (hasExpired) {
+    await closeExpiredAttempts({ candidateId: profile.id });
+  }
 
   const inProgressAttempt = attempts.find(
     (a) => a.status === AttemptStatus.IN_PROGRESS || a.status === AttemptStatus.NOT_STARTED
@@ -205,7 +245,7 @@ export default async function HomePage() {
                 }}
               >
                 <Image
-                  src="/logo.png"
+                  src="/logo.webp"
                   alt="شعار أكاديمية بيان"
                   width={42}
                   height={42}

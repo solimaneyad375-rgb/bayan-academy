@@ -7,7 +7,7 @@ import { AuthSplitShell } from "../AuthSplitShell";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { AlertIcon, CheckCircleIcon } from "@/components/ui/Icons";
+import { AlertIcon, CheckCircleIcon, SpinnerIcon } from "@/components/ui/Icons";
 import { normalizeEgyptPhone } from "@/lib/validation";
 
 export default function SignupPage() {
@@ -116,7 +116,8 @@ export default function SignupPage() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 pb-24 md:pb-0">
+      <form onSubmit={handleSubmit} className="pb-24 md:pb-0">
+        <fieldset disabled={submitting} className="m-0 flex flex-col gap-4 border-0 p-0">
         <Field
           id="fullName"
           label="الاسم بالكامل"
@@ -184,7 +185,14 @@ export default function SignupPage() {
           }}
         >
           <Button type="submit" variant="primary" fullWidth disabled={submitting}>
-            {submitting ? "جاري إنشاء الحساب..." : "عمل حساب"}
+            {submitting ? (
+              <>
+                <SpinnerIcon size={18} />
+                <span>جاري إنشاء الحساب...</span>
+              </>
+            ) : (
+              "عمل حساب"
+            )}
           </Button>
         </div>
 
@@ -194,6 +202,7 @@ export default function SignupPage() {
             تسجيل الدخول
           </Link>
         </p>
+        </fieldset>
       </form>
     </AuthSplitShell>
   );

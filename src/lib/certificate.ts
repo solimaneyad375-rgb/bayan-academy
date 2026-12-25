@@ -657,7 +657,7 @@ export async function generateAndStoreCertificateFiles(certificateId: string) {
 
 export async function issueCertificateForAttempt(
   attemptId: string,
-  options?: { forceNewRevision?: boolean }
+  options?: { forceNewRevision?: boolean; generateFiles?: boolean }
 ) {
   const attempt = await db.examAttempt.findUnique({
     where: { id: attemptId },
@@ -677,7 +677,6 @@ export async function issueCertificateForAttempt(
     return latestCert;
   }
 
-  // Ensure certificate number stays unique & stable per student for the same exam
   if (!options?.forceNewRevision) {
     const existingForStudent = await db.certificate.findFirst({
       where: {
@@ -692,7 +691,10 @@ export async function issueCertificateForAttempt(
     }
   }
 
-  const settings = await db.academySettings.findUnique({ where: { id: "default" } });
+  const settings = await db.academySettings.findUnique({
+    where: { id: "default" },
+    select: { directorName: true, directorTitle: true, partnerName: true },
+  });
   const verificationCode = generateVerificationCode();
   const nextRevision = (latestCert?.revision ?? 0) + 1;
 
@@ -731,6 +733,10 @@ export async function issueCertificateForAttempt(
 
   if (!created) {
     throw new Error("تعذر توليد رقم شهادة فريد.");
+  }
+
+  if (options?.generateFiles === false) {
+    return created;
   }
 
   try {

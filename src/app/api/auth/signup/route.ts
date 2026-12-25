@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { UserRole, UserStatus } from "@prisma/client";
+import { CandidateStatus, UserRole, UserStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { attachSessionCookie, getHomeRouteForRole, hashPassword, signSessionToken } from "@/lib/auth";
-import { ensureCandidateProfile } from "@/lib/exam";
+import { generateNextFileNumber } from "@/lib/exam";
 import { checkAndIncrementRateLimit } from "@/lib/rate-limit";
 import { getClientIp, signupSchema } from "@/lib/validation";
 
@@ -10,8 +10,11 @@ export async function POST(request: NextRequest) {
   try {
     const ipAddress = getClientIp(request);
 
-    // Simple per-IP account-creation rate limit
-    const rate = await checkAndIncrementRateLimit(`signup_ip:${ipAddress}`, 10, 60 * 60);
+    const [rate, body] = await Promise.all([
+      checkAndIncrementRateLimit(`signup_ip:${ipAddress}`, 10, 60 * 60),
+      request.json().catch(() => null),
+    ]);
+
     if (!rate.allowed) {
       return NextResponse.json(
         { error: "محاولات تسجيل متكررة. يرجى الانتظار قليلًا ثم المحاولة مجددًا." },
@@ -19,9 +22,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json().catch(() => null);
     const parsed = signupSchema.safeParse(body);
-
     if (!parsed.success) {
       const firstError = parsed.error.issues[0]?.message || "البيانات غير صالحة";
       return NextResponse.json({ error: firstError }, { status: 400 });
@@ -29,7 +30,16 @@ export async function POST(request: NextRequest) {
 
     const { fullName, phone, password } = parsed.data;
 
-    const existing = await db.user.findUnique({ where: { phone } });
+    const [existing, passwordHash, fileNumber, settings] = await Promise.all([
+      db.user.findUnique({ where: { phone }, select: { id: true } }),
+      hashPassword(password),
+      generateNextFileNumber(),
+      db.academySettings.findUnique({
+        where: { id: "default" },
+        select: { currentBatchName: true },
+      }),
+    ]);
+
     if (existing) {
       await db.auditLog.create({
         data: {
@@ -49,8 +59,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const passwordHash = await hashPassword(password);
-
     const user = await db.user.create({
       data: {
         fullName,
@@ -59,26 +67,42 @@ export async function POST(request: NextRequest) {
         role: UserRole.CANDIDATE,
         status: UserStatus.ACTIVE,
         isActive: true,
+        candidateProfile: {
+          create: {
+            fileNumber,
+            batchName: settings?.currentBatchName || "الدفعة الحالية",
+            whatsapp: phone,
+            status: CandidateStatus.APPROVED,
+            pledgeAccepted: true,
+            approvedAt: new Date(),
+          },
+        },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        phone: true,
+        role: true,
+        sessionVersion: true,
       },
     });
 
-    await ensureCandidateProfile(user.id);
-
-    const token = await signSessionToken({
-      id: user.id,
-      role: user.role,
-      sessionVersion: user.sessionVersion,
-    });
-
-    await db.auditLog.create({
-      data: {
-        userId: user.id,
-        action: "SIGNUP",
-        phone,
-        ipAddress,
-        outcome: "SUCCESS",
-      },
-    });
+    const [token] = await Promise.all([
+      signSessionToken({
+        id: user.id,
+        role: user.role,
+        sessionVersion: user.sessionVersion,
+      }),
+      db.auditLog.create({
+        data: {
+          userId: user.id,
+          action: "SIGNUP",
+          phone,
+          ipAddress,
+          outcome: "SUCCESS",
+        },
+      }),
+    ]);
 
     const response = NextResponse.json({
       ok: true,

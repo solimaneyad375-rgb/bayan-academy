@@ -11,6 +11,7 @@ import {
   ChevronForwardIcon,
   ClockIcon,
   GridIcon,
+  SpinnerIcon,
 } from "@/components/ui/Icons";
 import { useToast } from "@/components/ui/ToastProvider";
 
@@ -720,7 +721,14 @@ export function ExamRunnerClient({
                 disabled={submitting}
                 onClick={handleAutoSubmit}
               >
-                {submitting ? "جاري التسليم..." : "نعم، تسليم الامتحان"}
+                {submitting ? (
+                  <>
+                    <SpinnerIcon size={18} />
+                    <span>جاري التصحيح...</span>
+                  </>
+                ) : (
+                  "نعم، تسليم الامتحان"
+                )}
               </Button>
               <Button
                 variant="secondary"

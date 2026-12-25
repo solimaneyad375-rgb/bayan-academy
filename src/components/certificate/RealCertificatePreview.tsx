@@ -51,7 +51,7 @@ export function RealCertificatePreview({
         style={{
           aspectRatio: "905 / 1280",
           containerType: "inline-size",
-          backgroundImage: 'url("/certificate-artwork")',
+          backgroundImage: 'url("/certificate-artwork.webp")',
           backgroundSize: "100% 100%",
           backgroundRepeat: "no-repeat",
           backgroundPosition: "center",
