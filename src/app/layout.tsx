@@ -30,6 +30,10 @@ export const metadata: Metadata = {
   title: "أكاديمية بيان | تأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها",
   description:
     "منصّة أكاديمية بيان لتأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها — التسجيل، ثم امتحان التأهيل، ثم الشهادة المعتمدة.",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export const viewport: Viewport = {
