@@ -86,6 +86,7 @@ export default function LoginPage() {
         <Field
           id="password"
           type="password"
+          autoComplete="current-password"
           label="كلمة السر"
           placeholder="••••••••"
           value={password}

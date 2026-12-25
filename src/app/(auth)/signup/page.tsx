@@ -36,8 +36,8 @@ export default function SignupPage() {
       return;
     }
 
-    if (password.length < 8 || !/[0-9٠-٩]/.test(password) || !/[a-zA-Z\u0600-\u06FF]/.test(password)) {
-      setErrorMsg("كلمة السر يجب أن تحتوي على حروف وأرقام (8 أحرف على الأقل)");
+    if (password.length < 8) {
+      setErrorMsg("كلمة السر يجب ألا تقل عن 8 أحرف أو أرقام");
       return;
     }
 
@@ -143,9 +143,10 @@ export default function SignupPage() {
         <Field
           id="password"
           type="password"
+          autoComplete="new-password"
           label="كلمة السر"
-          placeholder="٨ أحرف على الأقل"
-          helper="حروف وأرقام، من ٨ أحرف."
+          placeholder="٨ أحرف أو أرقام على الأقل"
+          helper="8 أحرف أو أرقام على الأقل."
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required

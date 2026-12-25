@@ -49,11 +49,8 @@ export const phoneSchema = z
 
 export const passwordSchema = z
   .string()
-  .min(8, "كلمة السر يجب ألا تقل عن 8 أحرف")
-  .max(128, "كلمة السر طويلة جدًا")
-  .refine((val) => /[0-9٠-٩]/.test(val) && /[a-zA-Z\u0600-\u06FF]/.test(val), {
-    message: "كلمة السر يجب أن تحتوي على حروف وأرقام (8 أحرف على الأقل)",
-  });
+  .min(8, "كلمة السر يجب ألا تقل عن 8 أحرف أو أرقام")
+  .max(128, "كلمة السر طويلة جدًا");
 
 export const signupSchema = z.object({
   fullName: z

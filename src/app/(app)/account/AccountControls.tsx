@@ -128,11 +128,12 @@ export function AccountControls({
         </div>
       </Card>
 
-      <Card title="تغيير كلمة السر" body="يجب أن تحتوي كلمة السر الجديدة على 8 أحرف وأرقام على الأقل.">
+      <Card title="تغيير كلمة السر" body="كلمة السر الجديدة يجب ألا تقل عن 8 أحرف أو أرقام.">
         <form onSubmit={handlePasswordSubmit} className="mt-4 flex flex-col gap-3">
           <Field
             id="currentPassword"
             type="password"
+            autoComplete="current-password"
             label="كلمة السر الحالية"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -141,8 +142,10 @@ export function AccountControls({
           <Field
             id="newPassword"
             type="password"
+            autoComplete="new-password"
             label="كلمة السر الجديدة"
-            placeholder="٨ أحرف وأرقام على الأقل"
+            placeholder="٨ أحرف أو أرقام على الأقل"
+            helper="8 أحرف أو أرقام على الأقل."
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
