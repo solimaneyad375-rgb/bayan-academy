@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AttemptStatus, CertificateStatus, QuestionType, UserRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { formatExamScore } from "@/lib/score-format";
+import { resolveDateFilterRange } from "@/lib/cairo-date";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
@@ -10,12 +11,25 @@ import { Empty } from "@/components/ui/Empty";
 import { BarChartIcon, DownloadIcon } from "@/components/ui/Icons";
 import { ResultsGradingClient } from "./ResultsGradingClient";
 
-export default async function AdminResultsPage() {
+export default async function AdminResultsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
+  const sp = await searchParams;
+  const { filterKey: dateFilter, range: dateRange } = resolveDateFilterRange(sp.date);
+
   const [totalCandidates, attempts, issuedCerts] = await Promise.all([
-    db.user.count({ where: { role: UserRole.CANDIDATE } }),
+    db.user.count({
+      where: {
+        role: UserRole.CANDIDATE,
+        ...(dateRange ? { createdAt: dateRange } : {}),
+      },
+    }),
     db.examAttempt.findMany({
       where: {
         status: { in: [AttemptStatus.PENDING_GRADING, AttemptStatus.GRADED] },
+        ...(dateRange ? { submittedAt: dateRange } : {}),
       },
       include: {
         candidate: {
@@ -36,13 +50,25 @@ export default async function AdminResultsPage() {
       },
       orderBy: { submittedAt: "desc" },
     }),
-    db.certificate.count({ where: { status: CertificateStatus.ISSUED } }),
+    db.certificate.count({
+      where: {
+        status: CertificateStatus.ISSUED,
+        ...(dateRange ? { issuedAt: dateRange } : {}),
+      },
+    }),
   ]);
 
   const gradedAttempts = attempts.filter((a) => a.status === AttemptStatus.GRADED);
   const passedCount = gradedAttempts.filter((a) => a.passed === true).length;
   const passRate =
     gradedAttempts.length > 0 ? Math.round((passedCount / gradedAttempts.length) * 100) : 0;
+
+  const dateChips = [
+    { key: "all", label: "كل الوقت" },
+    { key: "today", label: "اليوم" },
+    { key: "7d", label: "آخر ٧ أيام" },
+    { key: "30d", label: "آخر ٣٠ يومًا" },
+  ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -56,19 +82,39 @@ export default async function AdminResultsPage() {
         </Button>
       </div>
 
+      {/* Date Filter */}
+      <div className="flex flex-wrap gap-2">
+        {dateChips.map((chip) => {
+          const active = dateFilter === chip.key;
+          return (
+            <Link
+              key={chip.key}
+              href={chip.key === "all" ? "/admin/results" : `/admin/results?date=${chip.key}`}
+              className="bayan-chip no-underline"
+              style={{
+                backgroundColor: active ? "var(--accent)" : "var(--surface-2)",
+                color: active ? "var(--accent-ink)" : "var(--ink-2)",
+              }}
+            >
+              {chip.label}
+            </Link>
+          );
+        })}
+      </div>
+
       {/* 4 Stat Cards */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Card title="المتقدمون">
+        <Card title={dateFilter === "today" ? "من سجلوا اليوم" : "المتقدمون"}>
           <div className="type-d1 mt-2 tabular-nums" style={{ color: "var(--ink)" }}>
             {totalCandidates}
           </div>
         </Card>
-        <Card title="عدد المحاولات">
+        <Card title={dateFilter === "today" ? "من امتحنوا اليوم" : "عدد المحاولات"}>
           <div className="type-d1 mt-2 tabular-nums" style={{ color: "var(--ink)" }}>
             {attempts.length}
           </div>
         </Card>
-        <Card title="الشهادات الصادرة">
+        <Card title={dateFilter === "today" ? "شهادات صدرت اليوم" : "الشهادات الصادرة"}>
           <div className="type-d1 mt-2 tabular-nums" style={{ color: "var(--ink)" }}>
             {issuedCerts}
           </div>

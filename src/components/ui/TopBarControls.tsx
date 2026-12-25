@@ -167,22 +167,31 @@ export function TopBarClient({
           className="hidden items-center gap-5 md:flex"
         >
           {showPublicLinks ? (
-            PUBLIC_LINKS.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="type-label no-underline transition-colors hover:opacity-80"
-                  style={{
-                    color: active ? "var(--brand)" : "var(--ink-2)",
-                    fontWeight: active ? 700 : 600,
-                  }}
-                >
-                  {item.label}
-                </Link>
-              );
-            })
+            <>
+              {PUBLIC_LINKS.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="type-label no-underline transition-colors hover:opacity-80"
+                    style={{
+                      color: active ? "var(--brand)" : "var(--ink-2)",
+                      fontWeight: active ? 700 : 600,
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+              <Link
+                href="/admin"
+                className="type-label no-underline transition-colors hover:opacity-80"
+                style={{ color: "var(--muted)" }}
+              >
+                الإدارة
+              </Link>
+            </>
           ) : (
             <>
               <Link
@@ -366,6 +375,18 @@ export function TopBarClient({
                 </Link>
               );
             })}
+            <Link
+              href="/admin"
+              onClick={() => setMobileNavOpen(false)}
+              className="type-body-s px-3 py-2 no-underline"
+              style={{
+                color: "var(--muted)",
+                fontWeight: 500,
+                borderRadius: "14px",
+              }}
+            >
+              الإدارة
+            </Link>
           </div>
         </nav>
       ) : null}

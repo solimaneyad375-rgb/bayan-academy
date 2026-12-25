@@ -52,7 +52,7 @@ export default function LoginPage() {
           تسجيل الدخول
         </h1>
         <p className="type-body-s mt-1 mb-0" style={{ color: "var(--muted)" }}>
-          أدخلي رقم الموبايل وكلمة السر للمتابعة.
+          أدخلي رقم الموبايل أو اسم المستخدم أو البريد الإلكتروني وكلمة السر للمتابعة.
         </p>
       </div>
 
@@ -76,8 +76,9 @@ export default function LoginPage() {
         <Field
           id="phoneOrEmail"
           dir="ltr"
-          label="رقم الموبايل"
-          placeholder="01X XXXX XXXX"
+          autoComplete="username"
+          label="رقم الموبايل أو اسم المستخدم أو البريد الإلكتروني"
+          placeholder="01X XXXX XXXX / username / name@example.com"
           value={phoneOrEmail}
           onChange={(e) => setPhoneOrEmail(e.target.value)}
           required

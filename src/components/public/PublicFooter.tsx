@@ -13,7 +13,7 @@ const FOOTER_LINKS = [
 export function PublicFooter() {
   return (
     <footer
-      className="py-6 text-center"
+      className="pt-6 pb-8 text-center md:pb-6"
       style={{
         backgroundColor: "var(--bg)",
         borderTop: "1px solid var(--line)",
@@ -48,6 +48,9 @@ export function PublicFooter() {
           </p>
           <p className="type-micro m-0" style={{ color: "var(--muted)" }}>
             سياسة الخصوصية · شروط الاستخدام
+          </p>
+          <p className="type-micro m-0" style={{ color: "var(--muted)" }}>
+            أُنشئ الموقع بواسطة المهندس أحمد وليد والمهندس إسلام سعد
           </p>
         </div>
       </div>

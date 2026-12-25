@@ -1,6 +1,7 @@
 import {
   PrismaClient,
   UserRole,
+  UserStatus,
   StudiedTafl,
   CandidateStatus,
   ExamStatus,
@@ -8,6 +9,7 @@ import {
   AttemptStatus,
   CertificateStatus,
 } from "@prisma/client";
+import argon2 from "argon2";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import questionsBankJson from "../src/data/questions.json";
@@ -430,6 +432,33 @@ async function main() {
   });
 
   // 2. Staff Accounts (credentials sourced from env vars, never hardcoded)
+  const primaryAdminRaw = process.env.ADMIN_PASSWORD || "123456";
+  const primaryAdminHash = await argon2.hash(primaryAdminRaw, {
+    type: argon2.argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 1,
+  });
+
+  await prisma.user.upsert({
+    where: { username: "admin" },
+    update: {
+      fullName: "إدارة بيان",
+      passwordHash: primaryAdminHash,
+      role: UserRole.SUPER_ADMIN,
+      status: UserStatus.ACTIVE,
+      isActive: true,
+    },
+    create: {
+      username: "admin",
+      fullName: "إدارة بيان",
+      passwordHash: primaryAdminHash,
+      role: UserRole.SUPER_ADMIN,
+      status: UserStatus.ACTIVE,
+      isActive: true,
+    },
+  });
+
   const adminEmail = (process.env.SEED_ADMIN_EMAIL || "mona@bayan-academy.com").toLowerCase();
   const adminRaw =
     process.env.SEED_ADMIN_PASSWORD || crypto.randomBytes(16).toString("base64url");

@@ -66,7 +66,7 @@ export const signupSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  phoneOrEmail: z.string().trim().min(3, "أدخلي رقم الموبايل أو البريد الإلكتروني"),
+  phoneOrEmail: z.string().trim().min(3, "أدخلي رقم الموبايل أو اسم المستخدم أو البريد الإلكتروني"),
   password: z.string().min(1, "كلمة السر مطلوبة"),
 });
 

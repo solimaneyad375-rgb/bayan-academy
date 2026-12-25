@@ -38,24 +38,30 @@ export async function POST(request: NextRequest) {
 
     const rawIdentifier = parsed.data.phoneOrEmail.trim();
     const normalizedPhone = normalizeEgyptPhone(rawIdentifier);
+    const lowered = rawIdentifier.toLowerCase();
 
-    const user = normalizedPhone
-      ? await db.user.findUnique({ where: { phone: normalizedPhone } })
-      : await db.user.findFirst({
-          where: { email: rawIdentifier.toLowerCase() },
-        });
+    let user = null;
+    if (normalizedPhone) {
+      user = await db.user.findUnique({ where: { phone: normalizedPhone } });
+    }
+    if (!user) {
+      user = await db.user.findUnique({ where: { username: lowered } });
+    }
+    if (!user) {
+      user = await db.user.findFirst({ where: { email: lowered } });
+    }
 
     if (!user || !user.isActive || user.status === UserStatus.SUSPENDED) {
       await db.auditLog.create({
         data: {
           action: "LOGIN",
-          phone: normalizedPhone || rawIdentifier,
+          phone: normalizedPhone || lowered,
           ipAddress,
           outcome: "USER_NOT_FOUND",
         },
       });
       return NextResponse.json(
-        { error: "رقم الموبايل أو كلمة السر غير صحيحة." },
+        { error: "بيانات الدخول غير صحيحة." },
         { status: 401 }
       );
     }

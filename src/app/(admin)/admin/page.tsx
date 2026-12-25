@@ -1,18 +1,46 @@
 import React from "react";
+import Link from "next/link";
 import { AttemptStatus, CertificateStatus, UserRole } from "@prisma/client";
 import { db } from "@/lib/db";
+import { getCairoDayRange } from "@/lib/cairo-date";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 
 export default async function AdminDashboardPage() {
-  const [totalCandidates, attempts, certsCount] = await Promise.all([
+  const { start: todayStart, end: todayEnd, label: todayLabel } = getCairoDayRange();
+
+  const [
+    totalCandidates,
+    attempts,
+    certsCount,
+    todayRegistered,
+    todayExamined,
+    todayCertificates,
+  ] = await Promise.all([
     db.user.count({ where: { role: UserRole.CANDIDATE } }),
     db.examAttempt.findMany({
       where: { status: { in: [AttemptStatus.GRADED, AttemptStatus.PENDING_GRADING] } },
       select: { id: true, status: true, passed: true, totalScore: true },
     }),
     db.certificate.count({ where: { status: CertificateStatus.ISSUED } }),
+    db.user.count({
+      where: {
+        role: UserRole.CANDIDATE,
+        createdAt: { gte: todayStart, lt: todayEnd },
+      },
+    }),
+    db.examAttempt.count({
+      where: {
+        submittedAt: { gte: todayStart, lt: todayEnd },
+      },
+    }),
+    db.certificate.count({
+      where: {
+        status: CertificateStatus.ISSUED,
+        issuedAt: { gte: todayStart, lt: todayEnd },
+      },
+    }),
   ]);
 
   const totalAttempts = attempts.length;
@@ -54,6 +82,41 @@ export default async function AdminDashboardPage() {
             {passRate}%
           </div>
         </Card>
+      </div>
+
+      {/* Today's Stats (Cairo time) */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="type-t1 m-0" style={{ color: "var(--ink)" }}>
+            اليوم — {todayLabel}
+          </h2>
+          <span className="type-micro" style={{ color: "var(--muted)" }}>
+            بتوقيت القاهرة
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Link href="/admin/candidates?date=today" className="no-underline">
+            <Card title="من سجلوا اليوم">
+              <div className="type-d1 mt-2 tabular-nums" style={{ color: "var(--brand)" }}>
+                {todayRegistered}
+              </div>
+            </Card>
+          </Link>
+          <Link href="/admin/results?date=today" className="no-underline">
+            <Card title="من امتحنوا اليوم">
+              <div className="type-d1 mt-2 tabular-nums" style={{ color: "var(--brand)" }}>
+                {todayExamined}
+              </div>
+            </Card>
+          </Link>
+          <Link href="/admin/candidates?state=certified&date=today" className="no-underline">
+            <Card title="شهادات صدرت اليوم">
+              <div className="type-d1 mt-2 tabular-nums" style={{ color: "var(--accent-text)" }}>
+                {todayCertificates}
+              </div>
+            </Card>
+          </Link>
+        </div>
       </div>
 
       {/* Quick Admin Sections */}
