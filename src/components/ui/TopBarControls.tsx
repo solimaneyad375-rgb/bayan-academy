@@ -141,7 +141,7 @@ export function TopBarClient({
 
           <Link href={logoHref} className="flex min-w-0 shrink-0 items-center gap-2 no-underline">
             <Image
-              src="/logo.png"
+              src="/logo.webp"
               alt="شعار أكاديمية بيان"
               width={34}
               height={34}

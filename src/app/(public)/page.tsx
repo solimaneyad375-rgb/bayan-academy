@@ -5,7 +5,6 @@ import { TopBar } from "@/components/ui/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CheckCircleIcon, ChevronBackIcon } from "@/components/ui/Icons";
-import { RealCertificatePreview } from "@/components/certificate/RealCertificatePreview";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
 const SECTION_TEASERS = [
@@ -199,12 +198,25 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <RealCertificatePreview
-              studentName="اسم الطالب (نموذج)"
-              gradeText="32 / 36"
-              certificateNumber="BC-2026-000000"
-              maxWidthPx={520}
-            />
+            <div
+              className="mx-auto w-full max-w-[520px] overflow-hidden"
+              style={{
+                borderRadius: "14px",
+                border: "1px solid var(--line)",
+                boxShadow: "var(--shadow-1)",
+                backgroundColor: "var(--surface)",
+              }}
+            >
+              <Image
+                src="/certificate-sample.webp"
+                width={905}
+                height={1280}
+                loading="lazy"
+                decoding="async"
+                alt="نموذج الشهادة الرسمية الصادرة عن أكاديمية بيان والمركز البريطاني للغات"
+                className="block h-auto w-full select-none"
+              />
+            </div>
 
             <div className="mt-5 text-center">
               <Link
@@ -231,7 +243,7 @@ export default function LandingPage() {
         <div className="bayan-container">
           <div className="mx-auto flex max-w-[460px] flex-col items-center text-center">
             <Image
-              src="/logo.png"
+              src="/logo.webp"
               alt="شعار أكاديمية بيان"
               width={64}
               height={64}

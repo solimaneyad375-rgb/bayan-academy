@@ -351,15 +351,6 @@ export function ExamRunnerClient({
     scheduleSave(currentQuestion.id, nextMap);
   }
 
-  function goToQuestion(nextIdx: number) {
-    if (nextIdx < 0 || nextIdx >= questions.length) return;
-    if (dirtyIdsRef.current.size > 0) {
-      flushAnswers(Array.from(dirtyIdsRef.current));
-    }
-    setCurrentIndex(nextIdx);
-    setNavSheetOpen(false);
-  }
-
   function isQuestionAnswered(q: RunnerQuestion): boolean {
     const a = answers[q.id];
     if (!a) return false;
@@ -370,6 +361,21 @@ export function ExamRunnerClient({
 
   const answeredCount = questions.filter(isQuestionAnswered).length;
   const unansweredCount = questions.length - answeredCount;
+  const currentAnswered = isQuestionAnswered(currentQuestion);
+  const firstUnansweredIndex = questions.findIndex((q) => !isQuestionAnswered(q));
+  const maxReachableIndex =
+    firstUnansweredIndex === -1 ? questions.length - 1 : firstUnansweredIndex;
+  const allAnswered = firstUnansweredIndex === -1;
+
+  function goToQuestion(nextIdx: number) {
+    if (nextIdx < 0 || nextIdx >= questions.length) return;
+    if (nextIdx > currentIndex && nextIdx > maxReachableIndex) return;
+    if (dirtyIdsRef.current.size > 0) {
+      flushAnswers(Array.from(dirtyIdsRef.current));
+    }
+    setCurrentIndex(nextIdx);
+    setNavSheetOpen(false);
+  }
 
   const mins = Math.floor(remainingSeconds / 60);
   const secs = remainingSeconds % 60;
@@ -594,11 +600,19 @@ export function ExamRunnerClient({
           </Button>
 
           {currentIndex === questions.length - 1 ? (
-            <Button variant="gold" onClick={() => setSubmitSheetOpen(true)}>
+            <Button
+              variant="gold"
+              disabled={!allAnswered}
+              onClick={() => setSubmitSheetOpen(true)}
+            >
               تسليم الامتحان
             </Button>
           ) : (
-            <Button variant="primary" onClick={() => goToQuestion(currentIndex + 1)}>
+            <Button
+              variant="primary"
+              disabled={!currentAnswered}
+              onClick={() => goToQuestion(currentIndex + 1)}
+            >
               <span>التالي</span>
               <ChevronBackIcon size={18} />
             </Button>
@@ -635,12 +649,14 @@ export function ExamRunnerClient({
               {questions.map((q, idx) => {
                 const answered = isQuestionAnswered(q);
                 const isCurrent = idx === currentIndex;
+                const locked = idx > maxReachableIndex;
                 return (
                   <button
                     key={q.id}
                     type="button"
+                    disabled={locked}
                     onClick={() => goToQuestion(idx)}
-                    className="flex h-[44px] cursor-pointer items-center justify-center font-display text-[15px] font-semibold tabular-nums"
+                    className="flex h-[44px] cursor-pointer items-center justify-center font-display text-[15px] font-semibold tabular-nums disabled:cursor-not-allowed disabled:opacity-40"
                     style={{
                       borderRadius: "14px",
                       border: isCurrent
@@ -660,6 +676,7 @@ export function ExamRunnerClient({
               <Button
                 variant="gold"
                 fullWidth
+                disabled={!allAnswered}
                 onClick={() => {
                   setNavSheetOpen(false);
                   setSubmitSheetOpen(true);

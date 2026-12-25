@@ -1,8 +1,8 @@
 import React from "react";
+import Image from "next/image";
 import { TopBar } from "@/components/ui/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { RealCertificatePreview } from "@/components/certificate/RealCertificatePreview";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PublicPageHeader } from "@/components/public/PublicPageHeader";
 
@@ -28,12 +28,24 @@ export default function CertificatePublicPage() {
             هذه هي الشهادة التي يحصل عليها الطالب عند اجتياز الامتحان بنجاح.
           </p>
 
-          <RealCertificatePreview
-            studentName="اسم الطالب (نموذج)"
-            gradeText="32 / 36"
-            certificateNumber="BC-2026-000000"
-            maxWidthPx={600}
-          />
+          <div
+            className="mx-auto w-full max-w-[600px] overflow-hidden"
+            style={{
+              borderRadius: "14px",
+              border: "1px solid var(--line)",
+              boxShadow: "var(--shadow-1)",
+              backgroundColor: "var(--surface)",
+            }}
+          >
+            <Image
+              src="/certificate-sample.webp"
+              width={905}
+              height={1280}
+              decoding="async"
+              alt="نموذج الشهادة الرسمية الصادرة عن أكاديمية بيان والمركز البريطاني للغات"
+              className="block h-auto w-full select-none"
+            />
+          </div>
 
           <Card
             leadingAccent

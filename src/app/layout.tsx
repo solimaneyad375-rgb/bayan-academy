@@ -6,14 +6,14 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 
 const elMessiri = El_Messiri({
   subsets: ["arabic", "latin"],
-  weight: ["400", "600", "700"],
+  weight: ["600", "700"],
   display: "swap",
   variable: "--font-display",
 });
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "600", "700"],
   display: "swap",
   variable: "--font-body",
 });
@@ -22,6 +22,7 @@ const amiri = Amiri({
   subsets: ["arabic", "latin"],
   weight: ["400"],
   display: "swap",
+  preload: false,
   variable: "--font-cert",
 });
 
