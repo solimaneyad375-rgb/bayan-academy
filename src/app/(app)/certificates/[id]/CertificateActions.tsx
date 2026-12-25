@@ -50,11 +50,10 @@ export function CertificateActions({
       <Button
         variant="primary"
         fullWidth
-        disabled={downloading !== null}
-        onClick={() => handleDownload("pdf")}
+        href={`/certificate/${certificateId}`}
       >
         <DownloadIcon size={18} />
-        <span>{downloading === "pdf" ? "جاري التحضير..." : "تنزيل PDF"}</span>
+        <span>عرض وطباعة الشهادة (PDF)</span>
       </Button>
       <Button
         variant="secondary"

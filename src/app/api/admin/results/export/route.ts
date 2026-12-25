@@ -3,6 +3,7 @@ import { AttemptStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatLocalEgyptPhone } from "@/lib/validation";
+import { formatExamScore } from "@/lib/score-format";
 
 function escapeCsvCell(value: string): string {
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
@@ -48,7 +49,16 @@ export async function GET() {
         : a.passed
           ? "ناجحة"
           : "راسبة";
-    const score = a.status === AttemptStatus.GRADED ? `${Math.round(a.totalScore)}%` : "-";
+    const score =
+      a.status === AttemptStatus.GRADED
+        ? formatExamScore({
+            examId: a.examId,
+            totalScore: a.totalScore,
+            correctCount: a.correctCount,
+            totalQuestions: a.totalQuestions,
+            maxPossibleScore: a.maxPossibleScore,
+          })
+        : "-";
     const submitted = a.submittedAt
       ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(a.submittedAt)
       : "-";

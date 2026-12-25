@@ -16,8 +16,13 @@ const nextConfig: NextConfig = {
     "/api/**": [
       "./public/fonts/**",
       "./public/logo.png",
+      "./src/data/**",
       "./node_modules/pdfkit/js/standard-fonts/**",
       "./node_modules/pdfkit/js/data/**",
+    ],
+    "/certificate/**": [
+      "./src/templates/**",
+      "./src/data/**",
     ],
   },
 };

@@ -4,11 +4,15 @@ import { AttemptStatus, QuestionType } from "@prisma/client";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureCandidateProfile } from "@/lib/exam";
+import {
+  formatExamScore,
+  formatPassMark,
+  isCountBasedExam,
+} from "@/lib/score-format";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
-import { DownloadIcon, ImageIcon } from "@/components/ui/Icons";
 
 export default async function ExamResultPage({
   params,
@@ -44,8 +48,26 @@ export default async function ExamResultPage({
 
   const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a]));
   const latestCert = attempt.certificates[0];
-  const roundedScore = Math.round(attempt.totalScore);
   const isPending = attempt.status === AttemptStatus.PENDING_GRADING;
+  const countBased = isCountBasedExam({
+    examId: attempt.examId,
+    totalQuestions: attempt.totalQuestions,
+    maxPossibleScore: attempt.maxPossibleScore,
+    passingScore: attempt.exam.passingScore,
+  });
+  const scoreDisplay = formatExamScore({
+    examId: attempt.examId,
+    totalScore: attempt.totalScore,
+    correctCount: attempt.correctCount,
+    totalQuestions: attempt.totalQuestions,
+    maxPossibleScore: attempt.maxPossibleScore,
+    passingScore: attempt.exam.passingScore,
+  });
+  const passDisplay = formatPassMark({
+    examId: attempt.examId,
+    passingScore: attempt.exam.passingScore,
+    totalQuestions: attempt.totalQuestions,
+  });
 
   return (
     <div className="min-h-screen pb-10" style={{ backgroundColor: "var(--bg)" }}>
@@ -62,7 +84,7 @@ export default async function ExamResultPage({
               className="type-d1 mt-2 tabular-nums"
               style={{ color: "var(--ink)", fontSize: "52px", lineHeight: "60px" }}
             >
-              {isPending ? "—" : `${roundedScore}%`}
+              {isPending ? "—" : scoreDisplay}
             </div>
             <div className="mt-3 flex justify-center">
               <Chip tone={isPending ? "warn" : attempt.passed ? "ok" : "danger"}>
@@ -72,7 +94,9 @@ export default async function ExamResultPage({
             <p className="type-body-s mt-3 mb-0" style={{ color: "var(--muted)" }}>
               {isPending
                 ? "تم تصحيح الأسئلة الاختيارية فورًا، وتراجع الأكاديمية الأسئلة المقالية خلال ٤٨ ساعة."
-                : `أجبت إجابة صحيحة عن ${attempt.correctCount} من ${attempt.totalQuestions} سؤالًا · درجة النجاح ${Math.round(attempt.exam.passingScore)}%`}
+                : countBased
+                  ? `الدرجة: ${attempt.correctCount} من ${attempt.totalQuestions} · درجة النجاح ${passDisplay}`
+                  : `أجبت إجابة صحيحة عن ${attempt.correctCount} من ${attempt.totalQuestions} سؤالًا · درجة النجاح ${passDisplay}`}
             </p>
 
             {latestCert ? (
@@ -80,16 +104,11 @@ export default async function ExamResultPage({
                 className="mt-5 flex flex-wrap justify-center gap-3 pt-4"
                 style={{ borderTop: "1px solid var(--line)" }}
               >
-                <Button variant="gold" href={`/certificates/${latestCert.id}`}>
-                  عرض الشهادة
+                <Button variant="gold" href={`/certificate/${latestCert.id}`}>
+                  عرض وطباعة الشهادة (PDF)
                 </Button>
-                <Button variant="primary" href={`/api/certificates/${latestCert.id}/pdf`}>
-                  <DownloadIcon size={18} />
-                  <span>تنزيل PDF</span>
-                </Button>
-                <Button variant="secondary" href={`/api/certificates/${latestCert.id}/png`}>
-                  <ImageIcon size={18} />
-                  <span>حفظ صورة</span>
+                <Button variant="secondary" href={`/certificates/${latestCert.id}`}>
+                  تفاصيل الشهادة
                 </Button>
               </div>
             ) : null}

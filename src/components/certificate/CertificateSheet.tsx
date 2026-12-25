@@ -1,4 +1,5 @@
 import React from "react";
+import { formatCertificateScore } from "@/lib/score-format";
 import Image from "next/image";
 
 export function CertificateSheet({
@@ -97,8 +98,10 @@ export function CertificateSheet({
               className="font-cert mx-auto m-0 max-w-xl text-[17px] leading-[30px]"
               style={{ color: "var(--ink)" }}
             >
-              قد أتمّت بنجاح «{examTitle}» بتقدير{" "}
-              <span className="tabular-nums font-bold">{Math.round(scorePercentage)}%</span>{" "}
+              قد أتمّت بنجاح «{examTitle}» بدرجة{" "}
+              <span className="tabular-nums font-bold">
+                {formatCertificateScore({ scorePercentage, serialNumber })}
+              </span>{" "}
               وفق معايير التقييم المعتمدة لدى الأكاديمية.
             </p>
             <div className="type-micro mt-2" style={{ color: "var(--muted)" }}>

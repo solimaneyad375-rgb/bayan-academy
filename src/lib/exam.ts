@@ -6,6 +6,13 @@ import {
 } from "@prisma/client";
 import { db } from "./db";
 import { issueCertificateForAttempt } from "./certificate";
+import {
+  BANK_SIZE,
+  buildAttemptOrderPayload,
+  isCountBasedExam,
+  parseAttemptOrderPayload,
+  scoreBankQuestionAnswer,
+} from "./question-bank";
 
 export async function generateNextFileNumber(): Promise<string> {
   const count = await db.candidateProfile.count();
@@ -83,6 +90,12 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
   }
 
   const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a]));
+  const orderPayload = parseAttemptOrderPayload(attempt.questionOrderJson);
+  const useBankScoring = isCountBasedExam({
+    examId: attempt.exam.id,
+    totalQuestions: attempt.exam.questions.length,
+    passingScore: attempt.exam.passingScore,
+  });
 
   let autoScore = 0;
   let manualScore = 0;
@@ -96,47 +109,66 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
     pointsAwarded: number | null;
   }> = [];
 
-  for (const question of attempt.exam.questions) {
-    maxPossibleScore += question.points;
-    const ans = answerMap.get(question.id);
-
-    if (question.type === QuestionType.MCQ || question.type === QuestionType.TRUE_FALSE) {
-      const isRight =
-        Boolean(ans?.selectedOption) &&
-        Boolean(question.correctOption) &&
-        ans!.selectedOption!.trim() === question.correctOption!.trim();
-
-      const pts = isRight ? question.points : 0;
-      autoScore += pts;
-      if (isRight) correctCount += 1;
-
+  if (useBankScoring) {
+    maxPossibleScore = BANK_SIZE;
+    for (const question of attempt.exam.questions) {
+      const ans = answerMap.get(question.id);
+      const result = scoreBankQuestionAnswer({
+        bankQuestionId: question.orderIndex,
+        selectedOption: ans?.selectedOption,
+        optionPermutation: orderPayload.optionOrders[question.id],
+      });
+      autoScore += result.pointsAwarded;
+      if (result.isCorrect) correctCount += 1;
       updates.push({
         questionId: question.id,
-        isCorrect: isRight,
-        pointsAwarded: pts,
+        isCorrect: result.isCorrect,
+        pointsAwarded: result.pointsAwarded,
       });
-    } else if (question.type === QuestionType.MULTIPLE_SELECT) {
-      const expected = parseOptionsArray(question.correctOptionsJson);
-      const selected = parseOptionsArray(ans?.selectedOptionsJson);
-      const isRight = sameStringSets(expected, selected);
-      const pts = isRight ? question.points : 0;
-      autoScore += pts;
-      if (isRight) correctCount += 1;
+    }
+  } else {
+    for (const question of attempt.exam.questions) {
+      maxPossibleScore += question.points;
+      const ans = answerMap.get(question.id);
 
-      updates.push({
-        questionId: question.id,
-        isCorrect: isRight,
-        pointsAwarded: pts,
-      });
-    } else {
-      // ESSAY question
-      if (ans && ans.pointsAwarded !== null && ans.pointsAwarded !== undefined) {
-        manualScore += ans.pointsAwarded;
-        if (ans.pointsAwarded >= question.points * 0.6) {
-          correctCount += 1;
-        }
+      if (question.type === QuestionType.MCQ || question.type === QuestionType.TRUE_FALSE) {
+        const isRight =
+          Boolean(ans?.selectedOption) &&
+          Boolean(question.correctOption) &&
+          ans!.selectedOption!.trim() === question.correctOption!.trim();
+
+        const pts = isRight ? question.points : 0;
+        autoScore += pts;
+        if (isRight) correctCount += 1;
+
+        updates.push({
+          questionId: question.id,
+          isCorrect: isRight,
+          pointsAwarded: pts,
+        });
+      } else if (question.type === QuestionType.MULTIPLE_SELECT) {
+        const expected = parseOptionsArray(question.correctOptionsJson);
+        const selected = parseOptionsArray(ans?.selectedOptionsJson);
+        const isRight = sameStringSets(expected, selected);
+        const pts = isRight ? question.points : 0;
+        autoScore += pts;
+        if (isRight) correctCount += 1;
+
+        updates.push({
+          questionId: question.id,
+          isCorrect: isRight,
+          pointsAwarded: pts,
+        });
       } else {
-        hasUngradedEssay = true;
+        // ESSAY question
+        if (ans && ans.pointsAwarded !== null && ans.pointsAwarded !== undefined) {
+          manualScore += ans.pointsAwarded;
+          if (ans.pointsAwarded >= question.points * 0.6) {
+            correctCount += 1;
+          }
+        } else {
+          hasUngradedEssay = true;
+        }
       }
     }
   }
@@ -144,6 +176,7 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
   const rawTotal = autoScore + manualScore;
   const percentage =
     maxPossibleScore > 0 ? Math.round((rawTotal / maxPossibleScore) * 1000) / 10 : 0;
+  const storedScore = useBankScoring ? correctCount : percentage;
 
   const now = new Date();
   const submittedAt = attempt.submittedAt ?? now;
@@ -155,7 +188,9 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
   const cappedMinutes = Math.min(attempt.exam.durationMinutes, diffMinutes);
 
   const nextStatus = hasUngradedEssay ? AttemptStatus.PENDING_GRADING : AttemptStatus.GRADED;
-  const passed = hasUngradedEssay ? null : percentage >= attempt.exam.passingScore;
+  const passed = hasUngradedEssay
+    ? null
+    : (useBankScoring ? correctCount : percentage) >= attempt.exam.passingScore;
 
   const nextCandidateStatus =
     nextStatus === AttemptStatus.PENDING_GRADING
@@ -196,10 +231,10 @@ export async function gradeAndFinalizeAttempt(attemptId: string, approverUserId?
         timeSpentMinutes: attempt.timeSpentMinutes ?? cappedMinutes,
         autoScore,
         manualScore,
-        totalScore: percentage,
+        totalScore: storedScore,
         maxPossibleScore,
         correctCount,
-        totalQuestions: attempt.exam.questions.length,
+        totalQuestions: useBankScoring ? BANK_SIZE : attempt.exam.questions.length,
         passed,
         approvedById: approverUserId ?? attempt.approvedById,
         resultApprovedAt: !hasUngradedEssay ? now : attempt.resultApprovedAt,
@@ -276,13 +311,21 @@ export async function createAttemptDraft(candidateId: string, examId: string) {
     return existing;
   }
 
-  const ids = exam.questions.map((q) => q.id);
-  if (exam.shuffleQuestions) {
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
-  }
+  const orderPayload = buildAttemptOrderPayload(
+    exam.questions.map((q) => {
+      let optionCount = 4;
+      try {
+        const parsed = JSON.parse(q.optionsJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          optionCount = parsed.length;
+        }
+      } catch {
+        optionCount = 4;
+      }
+      return { id: q.id, optionCount };
+    }),
+    exam.shuffleQuestions
+  );
 
   return db.examAttempt.create({
     data: {
@@ -291,8 +334,8 @@ export async function createAttemptDraft(candidateId: string, examId: string) {
       status: AttemptStatus.NOT_STARTED,
       startedAt: null,
       expiresAt: null,
-      questionOrderJson: JSON.stringify(ids),
-      totalQuestions: ids.length,
+      questionOrderJson: JSON.stringify(orderPayload),
+      totalQuestions: exam.questions.length,
       maxPossibleScore: exam.questions.reduce((acc, q) => acc + q.points, 0),
     },
   });
@@ -301,7 +344,11 @@ export async function createAttemptDraft(candidateId: string, examId: string) {
 export async function activateAttemptClock(attemptId: string, tabId?: string) {
   const attempt = await db.examAttempt.findUnique({
     where: { id: attemptId },
-    include: { exam: true },
+    include: {
+      exam: {
+        include: { questions: { orderBy: { orderIndex: "asc" } } },
+      },
+    },
   });
 
   if (!attempt) throw new Error("المحاولة غير موجودة.");
@@ -310,6 +357,19 @@ export async function activateAttemptClock(attemptId: string, tabId?: string) {
   }
   if (attempt.status === AttemptStatus.IN_PROGRESS && attempt.expiresAt) {
     return attempt;
+  }
+
+  const parsedPayload = parseAttemptOrderPayload(attempt.questionOrderJson);
+  let nextQuestionOrderJson = attempt.questionOrderJson;
+  if (Object.keys(parsedPayload.optionOrders).length === 0 && attempt.exam.questions.length > 0) {
+    const regenerated = buildAttemptOrderPayload(
+      attempt.exam.questions.map((q) => ({ id: q.id, optionCount: 4 })),
+      attempt.exam.shuffleQuestions
+    );
+    if (parsedPayload.order.length > 0) {
+      regenerated.order = parsedPayload.order;
+    }
+    nextQuestionOrderJson = JSON.stringify(regenerated);
   }
 
   const now = new Date();
@@ -322,6 +382,7 @@ export async function activateAttemptClock(attemptId: string, tabId?: string) {
       acknowledgedRulesAt: attempt.acknowledgedRulesAt ?? now,
       startedAt: attempt.startedAt ?? now,
       expiresAt,
+      questionOrderJson: nextQuestionOrderJson,
       activeTabId: tabId || attempt.activeTabId,
     },
   });

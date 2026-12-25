@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AttemptStatus, UserRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { formatLocalEgyptPhone } from "@/lib/validation";
+import { formatExamScore } from "@/lib/score-format";
 import { Chip } from "@/components/ui/Chip";
 import { Empty } from "@/components/ui/Empty";
 import { UsersIcon } from "@/components/ui/Icons";
@@ -41,8 +42,12 @@ export default async function AdminCandidatesPage({
             orderBy: { updatedAt: "desc" },
             take: 1,
             select: {
+              examId: true,
               status: true,
               totalScore: true,
+              correctCount: true,
+              totalQuestions: true,
+              maxPossibleScore: true,
               passed: true,
             },
           },
@@ -87,7 +92,15 @@ export default async function AdminCandidatesPage({
         examState,
         stateKey,
         score:
-          attempt?.status === AttemptStatus.GRADED ? `${Math.round(attempt.totalScore)}%` : "—",
+          attempt?.status === AttemptStatus.GRADED
+            ? formatExamScore({
+                examId: attempt.examId,
+                totalScore: attempt.totalScore,
+                correctCount: attempt.correctCount,
+                totalQuestions: attempt.totalQuestions,
+                maxPossibleScore: attempt.maxPossibleScore,
+              })
+            : "—",
         certState: cert ? "صدرت الشهادة" : "—",
         hasCert: Boolean(cert),
       };

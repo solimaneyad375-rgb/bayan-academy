@@ -1,0 +1,442 @@
+{
+  "source": "اسئلة الدبلومه.pdf (9 pages)",
+  "title": "الدبلومة الشاملة لإعداد وتأهيل المعلمين والمعلمات",
+  "instructions": "اقرأ كل سؤال جيدا، ثم اختر إجابة واحدة صحيحة من بين الاختيارات.",
+  "questionCount": 36,
+  "marksPerQuestion": 1,
+  "correctIndexIsZeroBased": true,
+  "questions": [
+    {
+      "id": 1,
+      "question": "ما العبارة المناسبة لبدء الحصة مع الطلاب ( هيا لنبدأ ) ؟",
+      "options": [
+        "Let's start.",
+        "Turn off your camera.",
+        "Don't speak.",
+        "See you tomorrow."
+      ],
+      "correctIndex": 0,
+      "topic": "classroom language"
+    },
+    {
+      "id": 2,
+      "question": "كيف يطلب المعلم من الطالب التكرار ؟",
+      "options": [
+        "Stop talking.",
+        "Repeat after me.",
+        "Close your book.",
+        "Don't write."
+      ],
+      "correctIndex": 1,
+      "topic": "classroom language"
+    },
+    {
+      "id": 3,
+      "question": "ماذا يقول المعلم عندما لا يسمع صوت الطالب؟",
+      "options": [
+        "I can't hear you.",
+        "Read the lesson.",
+        "Open your book.",
+        "Write your name."
+      ],
+      "correctIndex": 0,
+      "topic": "classroom language"
+    },
+    {
+      "id": 4,
+      "question": "ما العبارة المناسبة لإنهاء الحصة؟",
+      "options": [
+        "Let's begin.",
+        "Repeat after me.",
+        "See you next lesson.",
+        "Listen carefully."
+      ],
+      "correctIndex": 2,
+      "topic": "classroom language"
+    },
+    {
+      "id": 5,
+      "question": "ما المقصود بالقلقلة؟",
+      "options": [
+        "The echo of the letter",
+        "The heavy sound of the letter",
+        "The soft sound of the letter",
+        "The long sound of the letter"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Qalqalah"
+    },
+    {
+      "id": 6,
+      "question": "كم عدد حروف القلقلة؟",
+      "options": [
+        "Three letters",
+        "Four letters",
+        "Five letters",
+        "Six letters"
+      ],
+      "correctIndex": 2,
+      "topic": "Tajweed: Qalqalah"
+    },
+    {
+      "id": 7,
+      "question": "ما الحروف التي تتكون منها مجموعة القلقلة؟",
+      "options": [
+        "ي ن م و",
+        "ق ط ب ج د",
+        "ص ض ط ظ",
+        "أ هـ ع ح"
+      ],
+      "correctIndex": 1,
+      "topic": "Tajweed: Qalqalah"
+    },
+    {
+      "id": 8,
+      "question": "ما المقصود بالنون الساكنة؟",
+      "options": [
+        "The Noon Sakinah has nothing on it",
+        "The Noon Sakinah has Fathah",
+        "The Noon Sakinah has Kasrah",
+        "The Noon Sakinah has Dammah"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 9,
+      "question": "ما المقصود بالإظهار؟",
+      "options": [
+        "To pronounce the letter clearly",
+        "To hide the letter",
+        "To change the letter",
+        "To merge the letter"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 10,
+      "question": "ما الحروف التي تجمع حروف الإدغام؟",
+      "options": [
+        "يرملون",
+        "قطب جد",
+        "أ هـ ع ح غ خ",
+        "ص ض ط ظ"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 11,
+      "question": "في أي حالة نطبق حكم الإدغام مع النون الساكنه ؟",
+      "options": [
+        "If you find a Noon Sakinah or Tanween followed by one of the Idgham letters",
+        "If you find a Meem Sakinah followed by Baa",
+        "If you find a letter with Fathah",
+        "If you find a Madd letter"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 12,
+      "question": "ما الحرف الذي يأتي بعد النون الساكنة أو التنوين في حكم الإقلاب؟",
+      "options": [
+        "Baa",
+        "Yaa",
+        "Raa",
+        "Laam"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 13,
+      "question": "إلى ماذا تتحول النون الساكنة أو التنوين في الإقلاب؟",
+      "options": [
+        "A clear Noon",
+        "A hidden Meem with Ghunnah",
+        "A heavy Raa",
+        "A long Madd"
+      ],
+      "correctIndex": 1,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 14,
+      "question": "ما المقصود بالميم الساكنة؟",
+      "options": [
+        "The Meem Sakinah has nothing on it",
+        "The Meem Sakinah has Fathah",
+        "The Meem Sakinah has Kasrah",
+        "The Meem Sakinah has Dammah"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 15,
+      "question": "ما الحرف الذي يأتي بعد الميم الساكنة في الإدغام ؟",
+      "options": [
+        "Meem",
+        "Baa",
+        "Noon",
+        "Yaa"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Noon and Meem"
+    },
+    {
+      "id": 16,
+      "question": "ما حروف المد؟",
+      "options": [
+        "Alif, Waw and Yaa",
+        "Noon, Meem and Raa",
+        "Baa, Taa and Thaa",
+        "Qaaf, Kaaf and Laam"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: letters and articulation"
+    },
+    {
+      "id": 17,
+      "question": "ما معنى كلمة حروف مفخمه ؟؟",
+      "options": [
+        "Characteristics",
+        "Articulation Points",
+        "Heavy Letters",
+        "Long Sounds"
+      ],
+      "correctIndex": 2,
+      "topic": "Tajweed: letters and articulation"
+    },
+    {
+      "id": 18,
+      "question": "من أين يخرج حرفا القاف والكاف؟",
+      "options": [
+        "The back of the tongue",
+        "The tip of the tongue",
+        "The lips",
+        "The throat"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: letters and articulation"
+    },
+    {
+      "id": 19,
+      "question": "من أين يخرج حرفا الراء والنون وفق تقسيم اللسان ؟",
+      "options": [
+        "The back of the tongue",
+        "The tip of the tongue",
+        "The middle of the tongue",
+        "The lips"
+      ],
+      "correctIndex": 1,
+      "topic": "Tajweed: letters and articulation"
+    },
+    {
+      "id": 20,
+      "question": "ما المقصود بمجموعةThe letters with air ؟؟",
+      "options": [
+        "Letters that come with air when pronounced",
+        "Letters pronounced with a heavy sound",
+        "Letters pronounced without air",
+        "Letters with an echo"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: letters and articulation"
+    },
+    {
+      "id": 21,
+      "question": "كيف توصف الحروف الثقيلة المفخمه ؟",
+      "options": [
+        "Pronounced a heavy sound",
+        "Pronounced with a soft sound",
+        "Pronounced with an echo",
+        "Pronounced with a hidden sound"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: letters and articulation"
+    },
+    {
+      "id": 22,
+      "question": "ماذا يحدث عند مجيء حرف قمري بعد اللام؟",
+      "options": [
+        "We pronounce the Laam clearly.",
+        "We do not pronounce the Laam.",
+        "We change the Laam into Meem.",
+        "We pronounce the Laam with Ghunnah."
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Laam and Waqf"
+    },
+    {
+      "id": 23,
+      "question": "ماذا يحدث عند مجيء حرف شمسي بعد اللام؟",
+      "options": [
+        "We pronounce the Laam clearly.",
+        "We do not pronounce the Laam.",
+        "We change the Laam into Noon.",
+        "We pronounce the Laam with Qalqalah."
+      ],
+      "correctIndex": 1,
+      "topic": "Tajweed: Laam and Waqf"
+    },
+    {
+      "id": 24,
+      "question": "متى تُنطق لام لفظ الجلالة بالتفخيم؟",
+      "options": [
+        "When it comes after a Fathah or a Dammah",
+        "When it comes after a Kasrah",
+        "When it comes after Sukoon only",
+        "When it comes after Tanween"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Laam and Waqf"
+    },
+    {
+      "id": 25,
+      "question": "ما ترجمة كلمة أحكام الوقف والابتداء؟",
+      "options": [
+        "Rules of Stopping and Starting",
+        "Rules of the Letter Raa",
+        "Rules of the Noon Sakinah",
+        "Rules of the Meem Sakinah"
+      ],
+      "correctIndex": 0,
+      "topic": "Tajweed: Laam and Waqf"
+    },
+    {
+      "id": 26,
+      "question": "ماذا يقول المسلم عندما يقابل مسلما آخر؟",
+      "options": [
+        "Good morning",
+        "See you soon",
+        "Peace be upon you",
+        "Thank you"
+      ],
+      "correctIndex": 2,
+      "topic": "Islamic studies: greetings"
+    },
+    {
+      "id": 27,
+      "question": "ما العبارة الإنجليزية التي تعبر عن أن المسلم يحب الله والنبي محمدًا ﷺ؟",
+      "options": [
+        "I love Allah and the Prophet Muhammad very much.",
+        "I believe in the holy books.",
+        "I want to learn Arabic.",
+        "I pray five times every day."
+      ],
+      "correctIndex": 0,
+      "topic": "Islamic studies: greetings"
+    },
+    {
+      "id": 28,
+      "question": "كيف تعلم الطالب أن يقول \" ديني هو الإسلام \" ؟",
+      "options": [
+        "I am Muslim.",
+        "My religion is Islam.",
+        "My book is the Quran.",
+        "Allah is one."
+      ],
+      "correctIndex": 1,
+      "topic": "Islamic studies: Aqeedah"
+    },
+    {
+      "id": 29,
+      "question": "كيف تقول أن الله واحد أحد ؟",
+      "options": [
+        "Allah has no children.",
+        "Allah is one and alone.",
+        "Allah needs nothing.",
+        "Allah is the Creator."
+      ],
+      "correctIndex": 1,
+      "topic": "Islamic studies: Aqeedah"
+    },
+    {
+      "id": 30,
+      "question": "كيف تقول ان الله ليس له أطفال ؟",
+      "options": [
+        "Allah has no children.",
+        "Allah is one and alone.",
+        "Allah needs nothing.",
+        "Allah is the Creator."
+      ],
+      "correctIndex": 0,
+      "topic": "Islamic studies: Aqeedah"
+    },
+    {
+      "id": 31,
+      "question": "كيف تقول أن الله الخالق ؟؟",
+      "options": [
+        "Allah has no children.",
+        "Allah is one and alone.",
+        "Allah needs nothing.",
+        "Allah is the Creator."
+      ],
+      "correctIndex": 3,
+      "topic": "Islamic studies: Aqeedah"
+    },
+    {
+      "id": 32,
+      "question": "ماذا يؤمن المسلم بشأن الرسل؟",
+      "options": [
+        "A Muslim believes that Allah sent messengers.",
+        "A Muslim believes that people sent messengers.",
+        "A Muslim believes that animals sent messengers.",
+        "A Muslim believes that messengers created people."
+      ],
+      "correctIndex": 0,
+      "topic": "Islamic studies: Aqeedah"
+    },
+    {
+      "id": 33,
+      "question": "ما الهدف من إرسال الرسل كما ورد في المحاضرة؟",
+      "options": [
+        "To teach people everything that is good.",
+        "To teach people how to swim.",
+        "To teach people how to travel.",
+        "To teach people how to work."
+      ],
+      "correctIndex": 0,
+      "topic": "Islamic studies: prayer"
+    },
+    {
+      "id": 34,
+      "question": "ما الذي يجب على المسلم فعله قبل الصلاة وفق المحاضرة؟",
+      "options": [
+        "Perform ablution.",
+        "Eat food.",
+        "Drink water.",
+        "Go to sleep."
+      ],
+      "correctIndex": 0,
+      "topic": "Islamic studies: prayer"
+    },
+    {
+      "id": 35,
+      "question": "ما معنى الأذان وفق المحاضرة؟",
+      "options": [
+        "It is a call from Allah to Muslims to perform prayer.",
+        "It is a call to eat food.",
+        "It is a call to go to sleep.",
+        "It is a call to learn Arabic."
+      ],
+      "correctIndex": 0,
+      "topic": "Islamic studies: prayer"
+    },
+    {
+      "id": 36,
+      "question": "ماذا تعني عبارة «حي على الفلاح» وفق المحاضرة؟",
+      "options": [
+        "A call from Allah that prayer makes you feel happy and successful.",
+        "A call to go to the market.",
+        "A call to drink water.",
+        "A call to finish the lesson."
+      ],
+      "correctIndex": 0,
+      "topic": "Islamic studies: prayer"
+    }
+  ]
+}

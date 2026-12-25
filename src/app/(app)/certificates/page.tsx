@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureCandidateProfile } from "@/lib/exam";
+import { formatCertificateScore } from "@/lib/score-format";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { Empty } from "@/components/ui/Empty";
-import { AwardIcon, DownloadIcon, ImageIcon } from "@/components/ui/Icons";
+import { AwardIcon } from "@/components/ui/Icons";
 
 export default async function CertificatesPage() {
   const user = await getSessionUser();
@@ -53,7 +54,10 @@ export default async function CertificatesPage() {
                     </span>
                   }
                   title={cert.examTitle}
-                  body={`تاريخ الإصدار: ${dateStr} · الدرجة: ${Math.round(cert.scorePercentage)}%`}
+                  body={`تاريخ الإصدار: ${dateStr} · الدرجة: ${formatCertificateScore({
+                    scorePercentage: cert.scorePercentage,
+                    serialNumber: cert.serialNumber,
+                  })}`}
                   footer={
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <div className="flex items-center gap-2">
@@ -63,25 +67,16 @@ export default async function CertificatesPage() {
                           className="type-label underline"
                           style={{ color: "var(--link)" }}
                         >
-                          معاينة الشهادة
+                          التفاصيل والتحقق
                         </Link>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
-                          variant="primary"
-                          href={`/api/certificates/${cert.id}/pdf`}
+                          variant="gold"
+                          href={`/certificate/${cert.id}`}
                           className="h-[42px] px-4 text-[13px]"
                         >
-                          <DownloadIcon size={16} />
-                          <span>تنزيل PDF</span>
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          href={`/api/certificates/${cert.id}/png`}
-                          className="h-[42px] px-4 text-[13px]"
-                        >
-                          <ImageIcon size={16} />
-                          <span>حفظ صورة</span>
+                          عرض وطباعة الشهادة (PDF)
                         </Button>
                       </div>
                     </div>

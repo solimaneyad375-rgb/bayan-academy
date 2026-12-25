@@ -4,6 +4,7 @@ import { AttemptStatus } from "@prisma/client";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { closeExpiredAttempts, ensureCandidateProfile } from "@/lib/exam";
+import { formatPassMark } from "@/lib/score-format";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { IntroClient } from "./IntroClient";
@@ -76,7 +77,11 @@ export default async function ExamIntroPage({
               <li className="type-body-s" style={{ color: "var(--ink-2)" }}>
                 • الامتحان متاح بمحاولة واحدة فقط، ودرجة النجاح المطلوبة{" "}
                 <strong style={{ color: "var(--ink)" }} className="tabular-nums">
-                  {Math.round(attempt.exam.passingScore)}%
+                  {formatPassMark({
+                    examId: attempt.examId,
+                    passingScore: attempt.exam.passingScore,
+                    totalQuestions: attempt.exam._count.questions,
+                  })}
                 </strong>
                 .
               </li>

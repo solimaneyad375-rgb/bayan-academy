@@ -10,6 +10,7 @@ import {
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import questionsBankJson from "../src/data/questions.json";
 
 const prisma = new PrismaClient();
 
@@ -509,22 +510,42 @@ async function main() {
     }));
 
   const existingExam5 = await prisma.exam.findUnique({ where: { id: "exam-batch-5" } });
-  if (!existingExam5) {
-    await prisma.exam.create({
+  const exam5 =
+    existingExam5 ||
+    (await prisma.exam.create({
       data: {
         id: "exam-batch-5",
-        title: "امتحان تأهيل معلمات اللغة العربية — الدفعة الخامسة",
-        shortTitle: "امتحان الدفعة الخامسة",
-        batchLabel: "الدفعة الخامسة",
-        description: "مسودة إعداد امتحان الدفعة الخامسة القادمة.",
+        title: "امتحان تأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها",
+        shortTitle: "امتحان التأهيل — 36 سؤالًا",
+        batchLabel: "الدفعة الحالية",
+        description:
+          "امتحان تأهيل معلمي ومعلمات اللغة العربية لغير الناطقين بها (٣٦ سؤالًا — درجة واحدة لكل سؤال).",
         durationMinutes: 60,
-        passingScore: 60,
-        totalQuestionsLimit: 30,
+        passingScore: 25,
+        totalQuestionsLimit: questionsBankJson.questions.length,
         shuffleQuestions: true,
-        showResultImmediately: false,
+        showResultImmediately: true,
         singleAttemptLocked: true,
-        status: ExamStatus.DRAFT,
+        status: ExamStatus.PUBLISHED,
+        publishedAt: new Date(),
       },
+    }));
+
+  const existingExam5QCount = await prisma.question.count({ where: { examId: exam5.id } });
+  if (existingExam5QCount === 0) {
+    await prisma.question.createMany({
+      data: questionsBankJson.questions.map((q) => ({
+        examId: exam5.id,
+        orderIndex: q.id,
+        type: QuestionType.MCQ,
+        prompt: q.question,
+        optionsJson: JSON.stringify(
+          q.options.map((text, idx) => ({ id: String(idx), text }))
+        ),
+        correctOption: String(q.correctIndex),
+        points: questionsBankJson.marksPerQuestion || 1,
+        category: q.topic,
+      })),
     });
   }
 

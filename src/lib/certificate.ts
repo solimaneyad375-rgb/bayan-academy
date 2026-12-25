@@ -17,6 +17,7 @@ import {
 import { CertificateStatus } from "@prisma/client";
 import { db } from "./db";
 import { uploadCertificateAsset } from "./storage";
+import { formatCertificateScore } from "./score-format";
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -34,9 +35,21 @@ export function generateVerificationCode(): string {
 
 export async function generateNextSerialNumber(): Promise<string> {
   const year = new Date().getFullYear();
-  const count = await db.certificate.count();
-  const nextNum = 418 + count + 1;
-  return `BYN-${year}-${String(nextNum).padStart(6, "0")}`;
+  const prefix = `BC-${year}-`;
+  const existing = await db.certificate.findMany({
+    where: { serialNumber: { startsWith: prefix } },
+    select: { serialNumber: true },
+  });
+
+  let maxNum = 0;
+  for (const row of existing) {
+    const parsed = Number.parseInt(row.serialNumber.slice(prefix.length), 10);
+    if (Number.isInteger(parsed) && parsed > maxNum) {
+      maxNum = parsed;
+    }
+  }
+
+  return `${prefix}${String(maxNum + 1).padStart(6, "0")}`;
 }
 
 function getFontPath(filename: string): string {
@@ -231,7 +244,10 @@ export async function renderCertificatePdf(data: CertificateRenderData): Promise
   ensurePdfFontsRegistered();
   const logoSrc = getLogoDataUri();
   const formattedDate = formatArabicDate(data.issuedAt);
-  const roundedScore = Math.round(data.scorePercentage);
+  const scoreLabel = formatCertificateScore({
+    scorePercentage: data.scorePercentage,
+    serialNumber: data.serialNumber,
+  });
 
   const doc = React.createElement(
     Document,
@@ -268,7 +284,7 @@ export async function renderCertificatePdf(data: CertificateRenderData): Promise
             React.createElement(
               Text,
               { style: pdfStyles.bodySentence },
-              `قد أتمّت بنجاح «${data.examTitle}» بتقدير ${roundedScore}% وفق معايير التقييم المعتمدة لدى الأكاديمية.`
+              `قد أتمّت بنجاح «${data.examTitle}» بدرجة ${scoreLabel} وفق معايير التقييم المعتمدة لدى الأكاديمية.`
             ),
             React.createElement(Text, { style: pdfStyles.dateText }, `صدر في ${formattedDate}`)
           ),
@@ -325,7 +341,10 @@ export async function renderCertificatePdf(data: CertificateRenderData): Promise
 export async function renderCertificatePng(data: CertificateRenderData): Promise<Buffer> {
   const logoSrc = getLogoDataUri();
   const formattedDate = formatArabicDate(data.issuedAt);
-  const roundedScore = Math.round(data.scorePercentage);
+  const scoreLabel = formatCertificateScore({
+    scorePercentage: data.scorePercentage,
+    serialNumber: data.serialNumber,
+  });
 
   const amiriBuf = fs.readFileSync(getFontPath("Amiri-Regular.ttf"));
   const elMessiriPath = fs.existsSync(getFontPath("ElMessiri.ttf"))
@@ -455,7 +474,7 @@ export async function renderCertificatePng(data: CertificateRenderData): Promise
                 lineHeight: 1.5,
               },
             },
-            `قد أتمّت بنجاح «${data.examTitle}» بتقدير ${roundedScore}% وفق معايير التقييم المعتمدة لدى الأكاديمية.`
+            `قد أتمّت بنجاح «${data.examTitle}» بدرجة ${scoreLabel} وفق معايير التقييم المعتمدة لدى الأكاديمية.`
           ),
           React.createElement(
             "div",
@@ -655,36 +674,69 @@ export async function issueCertificateForAttempt(
 
   const latestCert = attempt.certificates[0];
   if (latestCert && !options?.forceNewRevision) {
-    if (!latestCert.filesGeneratedAt || !latestCert.verificationCode) {
-      return generateAndStoreCertificateFiles(latestCert.id);
-    }
     return latestCert;
   }
 
+  // Ensure certificate number stays unique & stable per student for the same exam
+  if (!options?.forceNewRevision) {
+    const existingForStudent = await db.certificate.findFirst({
+      where: {
+        candidateId: attempt.candidateId,
+        examId: attempt.examId,
+        status: CertificateStatus.ISSUED,
+      },
+      orderBy: { issuedAt: "desc" },
+    });
+    if (existingForStudent) {
+      return existingForStudent;
+    }
+  }
+
   const settings = await db.academySettings.findUnique({ where: { id: "default" } });
-  const serialNumber = await generateNextSerialNumber();
   const verificationCode = generateVerificationCode();
   const nextRevision = (latestCert?.revision ?? 0) + 1;
 
-  const created = await db.certificate.create({
-    data: {
-      serialNumber,
-      verificationCode,
-      revision: nextRevision,
-      candidateId: attempt.candidateId,
-      attemptId: attempt.id,
-      examId: attempt.examId,
-      candidateName: attempt.candidate.user.fullName,
-      examTitle: attempt.exam.title,
-      batchLabel: attempt.exam.batchLabel,
-      scorePercentage: attempt.totalScore,
-      issuedAt: new Date(),
-      issuedByName: settings?.directorName || "أ. منى الشريف",
-      issuedByTitle: settings?.directorTitle || "مديرة الأكاديمية",
-      partnerName: settings?.partnerName || "المركز البريطاني للغات",
-      status: CertificateStatus.ISSUED,
-    },
-  });
+  let created: Awaited<ReturnType<typeof db.certificate.create>> | null = null;
+  for (let attemptIdx = 0; attemptIdx < 5; attemptIdx++) {
+    const serialNumber = await generateNextSerialNumber();
+    try {
+      created = await db.certificate.create({
+        data: {
+          serialNumber,
+          verificationCode,
+          revision: nextRevision,
+          candidateId: attempt.candidateId,
+          attemptId: attempt.id,
+          examId: attempt.examId,
+          candidateName: attempt.candidate.user.fullName,
+          examTitle: attempt.exam.title,
+          batchLabel: attempt.exam.batchLabel,
+          scorePercentage: attempt.totalScore,
+          issuedAt: new Date(),
+          issuedByName: settings?.directorName || "أ. منى الشريف",
+          issuedByTitle: settings?.directorTitle || "مديرة الأكاديمية",
+          partnerName: settings?.partnerName || "المركز البريطاني للغات",
+          status: CertificateStatus.ISSUED,
+        },
+      });
+      break;
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
+      if (code === "P2002" && attemptIdx < 4) {
+        continue;
+      }
+      throw err;
+    }
+  }
 
-  return generateAndStoreCertificateFiles(created.id);
+  if (!created) {
+    throw new Error("تعذر توليد رقم شهادة فريد.");
+  }
+
+  try {
+    return await generateAndStoreCertificateFiles(created.id);
+  } catch (err) {
+    console.error("[CERT STORAGE WARN]", err);
+    return created;
+  }
 }

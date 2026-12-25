@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { AlertIcon, CheckCircleIcon } from "@/components/ui/Icons";
 import { db } from "@/lib/db";
 import { checkAndIncrementRateLimit } from "@/lib/rate-limit";
+import { formatCertificateScore } from "@/lib/score-format";
 import { CertificateSheet } from "@/components/certificate/CertificateSheet";
 
 export default async function PublicCertificateVerificationPage({
@@ -149,10 +150,13 @@ export default async function PublicCertificateVerificationPage({
               </div>
               <div>
                 <div className="type-micro" style={{ color: "var(--muted)" }}>
-                  التقدير
+                  الدرجة
                 </div>
                 <div className="type-t2 tabular-nums" style={{ color: "var(--ink)" }}>
-                  {Math.round(cert.scorePercentage)}%
+                  {formatCertificateScore({
+                    scorePercentage: cert.scorePercentage,
+                    serialNumber: cert.serialNumber,
+                  })}
                 </div>
               </div>
               <div>

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { AttemptStatus, CertificateStatus, QuestionType, UserRole } from "@prisma/client";
 import { db } from "@/lib/db";
+import { formatExamScore } from "@/lib/score-format";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
@@ -140,7 +141,16 @@ export default async function AdminResultsPage() {
                       </Chip>
                     </td>
                     <td className="type-body-s px-4 py-3 tabular-nums font-bold" style={{ color: "var(--ink)" }}>
-                      {isPending ? "—" : `${Math.round(a.totalScore)}%`}
+                      {isPending
+                        ? "—"
+                        : formatExamScore({
+                            examId: a.examId,
+                            totalScore: a.totalScore,
+                            correctCount: a.correctCount,
+                            totalQuestions: a.totalQuestions,
+                            maxPossibleScore: a.maxPossibleScore,
+                            passingScore: a.exam.passingScore,
+                          })}
                     </td>
                     <td className="px-4 py-3">
                       {isPending && essays.length > 0 ? (
@@ -151,11 +161,11 @@ export default async function AdminResultsPage() {
                         />
                       ) : cert ? (
                         <Link
-                          href={`/c/${cert.verificationCode || cert.serialNumber}`}
+                          href={`/certificate/${cert.id}`}
                           className="type-label underline"
                           style={{ color: "var(--link)" }}
                         >
-                          صدرت الشهادة
+                          عرض الشهادة ({cert.serialNumber})
                         </Link>
                       ) : (
                         <span className="type-body-s" style={{ color: "var(--muted)" }}>

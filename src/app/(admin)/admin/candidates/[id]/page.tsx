@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AttemptStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { formatLocalEgyptPhone } from "@/lib/validation";
+import { formatExamScore } from "@/lib/score-format";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
@@ -102,6 +103,14 @@ export default async function AdminCandidateDetailPage({
           {profile.attempts.map((attempt) => {
             const latestCert = attempt.certificates[0];
             const isLive = attempt.status === AttemptStatus.IN_PROGRESS;
+            const scoreDisplay = formatExamScore({
+              examId: attempt.examId,
+              totalScore: attempt.totalScore,
+              correctCount: attempt.correctCount,
+              totalQuestions: attempt.totalQuestions,
+              maxPossibleScore: attempt.maxPossibleScore,
+              passingScore: attempt.exam.passingScore,
+            });
             return (
               <Card
                 key={attempt.id}
@@ -109,7 +118,7 @@ export default async function AdminCandidateDetailPage({
                 body={
                   isLive
                     ? "المحاولة قيد التنفيذ حاليًا — لا يمكن الاطلاع على الإجابات قبل التسليم."
-                    : `النسبة: ${Math.round(attempt.totalScore)}%`
+                    : `الدرجة: ${scoreDisplay}${latestCert ? ` · رقم الشهادة: ${latestCert.serialNumber}` : ""}`
                 }
                 footer={
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -131,6 +140,16 @@ export default async function AdminCandidateDetailPage({
                               ? "ناجحة"
                               : "راسبة"}
                       </Chip>
+
+                      {latestCert ? (
+                        <Button
+                          variant="primary"
+                          href={`/certificate/${latestCert.id}`}
+                          className="h-[36px] px-3 text-[12px]"
+                        >
+                          عرض الشهادة (طباعة / PDF)
+                        </Button>
+                      ) : null}
 
                       {latestCert?.verificationCode ? (
                         <Button

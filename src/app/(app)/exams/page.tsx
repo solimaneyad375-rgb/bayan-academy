@@ -4,6 +4,7 @@ import { AttemptStatus, ExamStatus } from "@prisma/client";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { closeExpiredAttempts, ensureCandidateProfile } from "@/lib/exam";
+import { formatExamScore } from "@/lib/score-format";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -154,7 +155,14 @@ export default async function ExamsPage() {
                                 className="type-t2 tabular-nums"
                                 style={{ color: "var(--ink)" }}
                               >
-                                {Math.round(attempt.totalScore)}%
+                                {formatExamScore({
+                                  examId: attempt.examId,
+                                  totalScore: attempt.totalScore,
+                                  correctCount: attempt.correctCount,
+                                  totalQuestions: attempt.totalQuestions,
+                                  maxPossibleScore: attempt.maxPossibleScore,
+                                  passingScore: attempt.exam.passingScore,
+                                })}
                               </span>
                             ) : null}
                           </div>

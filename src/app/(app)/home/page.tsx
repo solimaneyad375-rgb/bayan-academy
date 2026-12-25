@@ -6,6 +6,7 @@ import { AttemptStatus, ExamStatus } from "@prisma/client";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { closeExpiredAttempts, ensureCandidateProfile } from "@/lib/exam";
+import { formatCertificateScore, formatExamScore } from "@/lib/score-format";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -121,7 +122,13 @@ export default async function HomePage() {
               body={
                 latestAttempt.status === AttemptStatus.PENDING_GRADING
                   ? "تتم مراجعة الأسئلة المقالية حاليًا."
-                  : `النتيجة المسجلة: ${Math.round(latestAttempt.totalScore)}%`
+                  : `النتيجة المسجلة: ${formatExamScore({
+                      examId: latestAttempt.examId,
+                      totalScore: latestAttempt.totalScore,
+                      correctCount: latestAttempt.correctCount,
+                      totalQuestions: latestAttempt.totalQuestions,
+                      maxPossibleScore: latestAttempt.maxPossibleScore,
+                    })}`
               }
               footer={
                 <div className="flex items-center justify-between gap-3">
@@ -165,7 +172,10 @@ export default async function HomePage() {
             <Card
               eyebrow="آخر شهادة"
               title={latestCert.examTitle}
-              body={`تقدير ${Math.round(latestCert.scorePercentage)}% · الرقم التسلسلي: ${latestCert.serialNumber}`}
+              body={`الدرجة: ${formatCertificateScore({
+                scorePercentage: latestCert.scorePercentage,
+                serialNumber: latestCert.serialNumber,
+              })} · الرقم التسلسلي: ${latestCert.serialNumber}`}
               footer={
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -175,11 +185,11 @@ export default async function HomePage() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button variant="secondary" href={`/certificates/${latestCert.id}`}>
-                      عرض الشهادة
+                    <Button variant="gold" href={`/certificate/${latestCert.id}`}>
+                      عرض وطباعة الشهادة
                     </Button>
-                    <Button variant="gold" href={`/api/certificates/${latestCert.id}/pdf`}>
-                      تنزيل PDF
+                    <Button variant="secondary" href={`/certificates/${latestCert.id}`}>
+                      التفاصيل
                     </Button>
                   </div>
                 </div>

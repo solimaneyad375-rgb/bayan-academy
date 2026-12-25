@@ -1,6 +1,7 @@
 import React from "react";
 import { ExamStatus } from "@prisma/client";
 import { db } from "@/lib/db";
+import { formatPassMark } from "@/lib/score-format";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
@@ -45,7 +46,11 @@ export default async function AdminExamsPage() {
               <Card
                 key={exam.id}
                 title={exam.title}
-                body={`${exam._count.questions} سؤالًا · ${exam.durationMinutes} دقيقة · درجة النجاح ${Math.round(exam.passingScore)}%`}
+                body={`${exam._count.questions} سؤالًا · ${exam.durationMinutes} دقيقة · درجة النجاح ${formatPassMark({
+                  examId: exam.id,
+                  passingScore: exam.passingScore,
+                  totalQuestions: exam._count.questions,
+                })}`}
                 footer={
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
