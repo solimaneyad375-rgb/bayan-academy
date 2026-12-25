@@ -46,22 +46,3 @@ export async function checkAndIncrementRateLimit(
     resetAt,
   };
 }
-
-export async function getRateLimitStatus(key: string, limit: number): Promise<RateLimitResult> {
-  const now = new Date();
-  const row = await db.rateLimitCounter.findUnique({ where: { key } });
-  if (!row || row.windowEndsAt <= now) {
-    return {
-      allowed: true,
-      count: 0,
-      remaining: limit,
-      resetAt: new Date(now.getTime() + 60 * 1000),
-    };
-  }
-  return {
-    allowed: row.count < limit,
-    count: row.count,
-    remaining: Math.max(0, limit - row.count),
-    resetAt: row.windowEndsAt,
-  };
-}

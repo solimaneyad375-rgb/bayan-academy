@@ -6,15 +6,13 @@ import { useRouter } from "next/navigation";
 import { AuthSplitShell } from "../AuthSplitShell";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
-import { AlertIcon, WhatsAppIcon } from "@/components/ui/Icons";
-import { normalizeEgyptPhone } from "@/lib/validation";
+import { AlertIcon } from "@/components/ui/Icons";
 
 export default function LoginPage() {
   const router = useRouter();
   const [phoneOrEmail, setPhoneOrEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [otpSubmitting, setOtpSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function handleLogin(e: React.FormEvent) {
@@ -38,58 +36,12 @@ export default function LoginPage() {
         return;
       }
 
-      if (data.requiresVerification && data.phone) {
-        const params = new URLSearchParams({
-          phone: data.phone,
-          purpose: "SIGNUP",
-          sentAt: data.sentAt,
-        });
-        if (data.devCode) params.set("devCode", data.devCode);
-        router.push(`/verify?${params.toString()}`);
-        return;
-      }
-
       router.push(data.redirectTo || "/home");
       router.refresh();
     } catch {
       setErrorMsg("تعذر الاتصال بالخادم. يرجى المحاولة لاحقًا.");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleWhatsappLogin() {
-    setErrorMsg(null);
-    const normalized = normalizeEgyptPhone(phoneOrEmail);
-    if (!normalized) {
-      setErrorMsg("أدخلي رقم الموبايل أولًا للدخول بكود واتساب.");
-      return;
-    }
-
-    setOtpSubmitting(true);
-    try {
-      const res = await fetch("/api/auth/otp/resend", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: normalized, purpose: "LOGIN" }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || "تعذر إرسال كود الدخول.");
-        return;
-      }
-
-      const params = new URLSearchParams({
-        phone: normalized,
-        purpose: "LOGIN",
-        sentAt: data.sentAt || new Date().toISOString(),
-      });
-      if (data.devCode) params.set("devCode", data.devCode);
-      router.push(`/verify?${params.toString()}`);
-    } catch {
-      setErrorMsg("تعذر الاتصال بالخادم.");
-    } finally {
-      setOtpSubmitting(false);
     }
   }
 
@@ -154,21 +106,10 @@ export default function LoginPage() {
           </Button>
         </div>
 
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth
-          disabled={otpSubmitting}
-          onClick={handleWhatsappLogin}
-        >
-          <WhatsAppIcon size={18} />
-          <span>{otpSubmitting ? "جاري إرسال الكود..." : "الدخول بكود على واتساب"}</span>
-        </Button>
-
         <p className="type-body-s mt-2 text-center" style={{ color: "var(--muted)" }}>
           ليس لديك حساب؟{" "}
           <Link href="/signup" className="font-semibold" style={{ color: "var(--link)" }}>
-            إنشاء حساب
+            إنشاء حساب جديد
           </Link>
         </p>
       </form>

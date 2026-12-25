@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { OtpPurpose, UserRole, UserStatus } from "@prisma/client";
+import { UserRole, UserStatus } from "@prisma/client";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/lib/auth";
-import { createAndSendOtp, enforceOtpSendRateLimit } from "@/lib/otp";
-import { getClientIp, maskPhone, signupSchema } from "@/lib/validation";
+import { attachSessionCookie, getHomeRouteForRole, hashPassword, signSessionToken } from "@/lib/auth";
+import { ensureCandidateProfile } from "@/lib/exam";
+import { checkAndIncrementRateLimit } from "@/lib/rate-limit";
+import { getClientIp, signupSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
     const ipAddress = getClientIp(request);
+
+    // Simple per-IP account-creation rate limit
+    const rate = await checkAndIncrementRateLimit(`signup_ip:${ipAddress}`, 10, 60 * 60);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "محاولات تسجيل متكررة. يرجى الانتظار قليلًا ثم المحاولة مجددًا." },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     const parsed = signupSchema.safeParse(body);
 
@@ -19,15 +30,14 @@ export async function POST(request: NextRequest) {
     const { fullName, phone, password } = parsed.data;
 
     const existing = await db.user.findUnique({ where: { phone } });
-
-    if (existing && existing.status === UserStatus.ACTIVE) {
+    if (existing) {
       await db.auditLog.create({
         data: {
           userId: existing.id,
           action: "SIGNUP",
           phone,
           ipAddress,
-          outcome: "DUPLICATE_ACTIVE",
+          outcome: "DUPLICATE_PHONE",
         },
       });
       return NextResponse.json(
@@ -39,38 +49,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const rate = await enforceOtpSendRateLimit(phone, ipAddress);
-    if (!rate.allowed) {
-      return NextResponse.json({ error: rate.reason }, { status: 429 });
-    }
-
     const passwordHash = await hashPassword(password);
 
-    const user = existing
-      ? await db.user.update({
-          where: { id: existing.id },
-          data: {
-            fullName,
-            passwordHash,
-            status: UserStatus.PENDING_VERIFICATION,
-          },
-        })
-      : await db.user.create({
-          data: {
-            fullName,
-            phone,
-            passwordHash,
-            role: UserRole.CANDIDATE,
-            status: UserStatus.PENDING_VERIFICATION,
-            isActive: true,
-          },
-        });
+    const user = await db.user.create({
+      data: {
+        fullName,
+        phone,
+        passwordHash,
+        role: UserRole.CANDIDATE,
+        status: UserStatus.ACTIVE,
+        isActive: true,
+      },
+    });
 
-    const otpResult = await createAndSendOtp({
-      phone,
-      userId: user.id,
-      purpose: OtpPurpose.SIGNUP,
-      ipAddress,
+    await ensureCandidateProfile(user.id);
+
+    const token = await signSessionToken({
+      id: user.id,
+      role: user.role,
+      sessionVersion: user.sessionVersion,
     });
 
     await db.auditLog.create({
@@ -79,17 +76,22 @@ export async function POST(request: NextRequest) {
         action: "SIGNUP",
         phone,
         ipAddress,
-        outcome: "OTP_SENT",
+        outcome: "SUCCESS",
       },
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ok: true,
-      phone,
-      maskedPhone: maskPhone(phone),
-      sentAt: otpResult.sentAt.toISOString(),
-      ...(otpResult.devCode ? { devCode: otpResult.devCode } : {}),
+      redirectTo: getHomeRouteForRole(user.role),
+      user: {
+        id: user.id,
+        fullName: user.fullName,
+        phone: user.phone,
+        role: user.role,
+      },
     });
+
+    return attachSessionCookie(response, token);
   } catch (error) {
     console.error("[SIGNUP ERROR]", error);
     return NextResponse.json(

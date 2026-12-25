@@ -7,7 +7,7 @@ import { AuthSplitShell } from "../AuthSplitShell";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { AlertIcon, WhatsAppIcon } from "@/components/ui/Icons";
+import { AlertIcon, CheckCircleIcon } from "@/components/ui/Icons";
 import { normalizeEgyptPhone } from "@/lib/validation";
 
 export default function SignupPage() {
@@ -68,15 +68,8 @@ export default function SignupPage() {
         return;
       }
 
-      const params = new URLSearchParams({
-        phone: data.phone,
-        purpose: "SIGNUP",
-        sentAt: data.sentAt,
-      });
-      if (data.devCode) {
-        params.set("devCode", data.devCode);
-      }
-      router.push(`/verify?${params.toString()}`);
+      router.push(data.redirectTo || "/home");
+      router.refresh();
     } catch {
       setErrorMsg("حدث خطأ في الاتصال بالخادم. يرجى المحاولة مرة أخرى.");
     } finally {
@@ -139,9 +132,9 @@ export default function SignupPage() {
           type="tel"
           dir="ltr"
           inputMode="numeric"
-          label="رقم الموبايل (واتساب)"
+          label="رقم الموبايل"
           placeholder="01X XXXX XXXX"
-          helper="عليه هيوصلك كود التحقق."
+          helper="رقم مصري يبدأ بـ 01 ومكون من 11 رقمًا."
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           required
@@ -172,11 +165,11 @@ export default function SignupPage() {
 
         <Card>
           <div className="flex items-start gap-2.5">
-            <span style={{ color: "var(--wa)" }} className="mt-0.5 shrink-0">
-              <WhatsAppIcon size={20} />
+            <span style={{ color: "var(--ok)" }} className="mt-0.5 shrink-0">
+              <CheckCircleIcon size={20} />
             </span>
             <p className="type-body-s m-0" style={{ color: "var(--ink-2)" }}>
-              بعد الضغط على «عمل حساب» هيوصلك كود من ٦ أرقام على واتساب. بمجرد ما تكتبيه، الحساب يتفعّل وتدخلي على الامتحانات.
+              يُنشأ حسابك فور الضغط على «عمل حساب» وتنتقلين مباشرة إلى صفحتك للبدء في الامتحان دون أي خطوات تفعيل أو انتظار.
             </p>
           </div>
         </Card>
@@ -190,7 +183,7 @@ export default function SignupPage() {
           }}
         >
           <Button type="submit" variant="primary" fullWidth disabled={submitting}>
-            {submitting ? "جاري إرسال الكود..." : "عمل حساب"}
+            {submitting ? "جاري إنشاء الحساب..." : "عمل حساب"}
           </Button>
         </div>
 

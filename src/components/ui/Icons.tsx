@@ -71,11 +71,10 @@ export function MoonIcon({ size = 20, className }: IconProps) {
   );
 }
 
-export function WhatsAppIcon({ size = 20, className }: IconProps) {
+export function MenuIcon({ size = 20, className }: IconProps) {
   return (
     <svg {...baseProps(size, className)}>
-      <path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5Z" />
-      <path d="M9.2 9.2c.2-.4.5-.5.8-.5h.5c.2 0 .4.2.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6a6.4 6.4 0 0 0 2.6 2.6l.6-.5c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.4.5v.5c0 .3-.2.6-.5.8-.5.3-1.4.5-2.6 0-1.6-.6-3.7-2.6-4.4-4.2-.5-1.1-.3-2 .1-2.5Z" />
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </svg>
   );
 }

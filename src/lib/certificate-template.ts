@@ -2,12 +2,24 @@ import fs from "fs";
 import path from "path";
 
 let cachedTemplate: string | null = null;
+let cachedArtworkBuffer: Buffer | null = null;
 
 function loadCertificateTemplate(): string {
   if (cachedTemplate) return cachedTemplate;
   const templatePath = path.join(process.cwd(), "src", "templates", "certificate.html");
   cachedTemplate = fs.readFileSync(templatePath, "utf8");
   return cachedTemplate;
+}
+
+export function getCertificateArtworkJpegBuffer(): Buffer {
+  if (cachedArtworkBuffer) return cachedArtworkBuffer;
+  const html = loadCertificateTemplate();
+  const match = html.match(/url\("data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"\)/);
+  if (!match?.[1]) {
+    throw new Error("Certificate artwork data URI not found in src/templates/certificate.html");
+  }
+  cachedArtworkBuffer = Buffer.from(match[1], "base64");
+  return cachedArtworkBuffer;
 }
 
 export function escapeHtml(value: string): string {

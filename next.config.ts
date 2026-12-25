@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
       "./src/templates/**",
       "./src/data/**",
     ],
+    "/certificate-artwork": [
+      "./src/templates/**",
+    ],
   },
 };
 

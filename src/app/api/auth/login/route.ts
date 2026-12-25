@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { OtpPurpose, UserStatus } from "@prisma/client";
+import { UserStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
   attachSessionCookie,
@@ -8,12 +8,10 @@ import {
   signSessionToken,
   verifyPassword,
 } from "@/lib/auth";
-import { createAndSendOtp } from "@/lib/otp";
 import { checkAndIncrementRateLimit } from "@/lib/rate-limit";
 import {
   getClientIp,
   loginSchema,
-  maskPhone,
   normalizeEgyptPhone,
 } from "@/lib/validation";
 
@@ -88,25 +86,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // If signup was not yet verified via OTP, send OTP and guide directly to /verify
-    if (user.status === UserStatus.PENDING_VERIFICATION && user.phone) {
-      const otp = await createAndSendOtp({
-        phone: user.phone,
-        userId: user.id,
-        purpose: OtpPurpose.SIGNUP,
-        ipAddress,
-      });
-      return NextResponse.json({
-        ok: true,
-        requiresVerification: true,
-        phone: user.phone,
-        maskedPhone: maskPhone(user.phone),
-        sentAt: otp.sentAt.toISOString(),
-        ...(otp.devCode ? { devCode: otp.devCode } : {}),
-      });
-    }
-
-    // Rotate session (increment sessionVersion or fresh jti)
     const token = await signSessionToken({
       id: user.id,
       role: user.role,

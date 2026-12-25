@@ -29,14 +29,6 @@ export function normalizeEgyptPhone(raw: string): string | null {
   return null;
 }
 
-export function maskPhone(e164: string): string {
-  const local = e164.startsWith("+20") ? `0${e164.slice(3)}` : e164;
-  if (local.length >= 11) {
-    return `${local.slice(0, 3)} •••• ${local.slice(-4)}`;
-  }
-  return local;
-}
-
 export function formatLocalEgyptPhone(e164OrLocal: string | null | undefined): string {
   if (!e164OrLocal) return "—";
   if (e164OrLocal.startsWith("+20") && e164OrLocal.length === 13) {
@@ -74,23 +66,6 @@ export const signupSchema = z.object({
   consent: z.literal(true, {
     message: "يجب الموافقة على شروط الاستخدام وسياسة الخصوصية",
   }),
-});
-
-export const otpVerifySchema = z.object({
-  phone: phoneSchema,
-  code: z
-    .string()
-    .trim()
-    .transform((v) => normalizeDigits(v).replace(/\s+/g, ""))
-    .refine((v) => /^[0-9]{6}$/.test(v), {
-      message: "كود التحقق يجب أن يتكون من 6 أرقام",
-    }),
-  purpose: z.enum(["SIGNUP", "LOGIN"]).optional(),
-});
-
-export const otpResendSchema = z.object({
-  phone: phoneSchema,
-  purpose: z.enum(["SIGNUP", "LOGIN"]).optional(),
 });
 
 export const loginSchema = z.object({

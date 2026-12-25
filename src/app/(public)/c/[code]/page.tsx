@@ -8,7 +8,7 @@ import { AlertIcon, CheckCircleIcon } from "@/components/ui/Icons";
 import { db } from "@/lib/db";
 import { checkAndIncrementRateLimit } from "@/lib/rate-limit";
 import { formatCertificateScore } from "@/lib/score-format";
-import { CertificateSheet } from "@/components/certificate/CertificateSheet";
+import { RealCertificatePreview } from "@/components/certificate/RealCertificatePreview";
 
 export default async function PublicCertificateVerificationPage({
   params,
@@ -59,6 +59,14 @@ export default async function PublicCertificateVerificationPage({
       issuedByTitle: true,
       partnerName: true,
       status: true,
+      attempt: {
+        select: {
+          examId: true,
+          correctCount: true,
+          totalQuestions: true,
+          maxPossibleScore: true,
+        },
+      },
     },
   });
 
@@ -100,6 +108,11 @@ export default async function PublicCertificateVerificationPage({
     month: "long",
     year: "numeric",
   }).format(cert.issuedAt);
+  const gradeText = formatCertificateScore({
+    scorePercentage: cert.scorePercentage,
+    serialNumber: cert.serialNumber,
+    attempt: cert.attempt,
+  });
 
   return (
     <div className="min-h-screen pb-10" style={{ backgroundColor: "var(--bg)" }}>
@@ -153,10 +166,7 @@ export default async function PublicCertificateVerificationPage({
                   الدرجة
                 </div>
                 <div className="type-t2 tabular-nums" style={{ color: "var(--ink)" }}>
-                  {formatCertificateScore({
-                    scorePercentage: cert.scorePercentage,
-                    serialNumber: cert.serialNumber,
-                  })}
+                  {gradeText}
                 </div>
               </div>
               <div>
@@ -170,18 +180,12 @@ export default async function PublicCertificateVerificationPage({
             </div>
           </Card>
 
-          {/* Compact Certificate Preview */}
-          <CertificateSheet
-            compact
-            candidateName={cert.candidateName}
-            examTitle={cert.examTitle}
-            scorePercentage={cert.scorePercentage}
-            issuedAt={cert.issuedAt}
-            directorName={cert.issuedByName}
-            directorTitle={cert.issuedByTitle}
-            partnerName={cert.partnerName}
-            serialNumber={cert.serialNumber}
-            verificationCode={cert.verificationCode || cert.serialNumber}
+          {/* Read-only Real British Center Certificate Preview (no download / print controls) */}
+          <RealCertificatePreview
+            studentName={cert.candidateName}
+            gradeText={gradeText}
+            certificateNumber={cert.serialNumber}
+            maxWidthPx={620}
           />
         </div>
       </main>

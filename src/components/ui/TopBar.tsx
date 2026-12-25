@@ -7,11 +7,13 @@ export async function TopBar({
   subtitle,
   logoHref = "/",
   landing = false,
+  publicNav = false,
 }: {
   title: string;
   subtitle?: string;
   logoHref?: string;
   landing?: boolean;
+  publicNav?: boolean;
 }) {
   const user = await getSessionUser().catch(() => null);
 
@@ -21,6 +23,7 @@ export async function TopBar({
       subtitle={subtitle}
       logoHref={logoHref}
       landing={landing}
+      publicNav={publicNav || landing}
       user={
         user
           ? {

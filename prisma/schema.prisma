@@ -15,7 +15,6 @@ enum UserRole {
 }
 
 enum UserStatus {
-  PENDING_VERIFICATION
   ACTIVE
   SUSPENDED
 }
@@ -24,11 +23,6 @@ enum ThemePreference {
   LIGHT
   DARK
   SYSTEM
-}
-
-enum OtpPurpose {
-  SIGNUP
-  LOGIN
 }
 
 enum StudiedTafl {
@@ -92,35 +86,15 @@ model User {
   phone            String?           @unique
   passwordHash     String
   role             UserRole          @default(CANDIDATE)
-  status           UserStatus        @default(PENDING_VERIFICATION)
+  status           UserStatus        @default(ACTIVE)
   isActive         Boolean           @default(true)
-  phoneVerifiedAt  DateTime?
   themePreference  ThemePreference   @default(SYSTEM)
   sessionVersion   Int               @default(1)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   candidateProfile CandidateProfile?
   approvedAttempts ExamAttempt[]     @relation("AttemptApprover")
-  otpCodes         OtpCode[]
   auditLogs        AuditLog[]
-}
-
-model OtpCode {
-  id        String     @id @default(cuid())
-  phone     String
-  userId    String?
-  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  purpose   OtpPurpose @default(SIGNUP)
-  codeHash  String
-  expiresAt DateTime
-  usedAt    DateTime?
-  attempts  Int        @default(0)
-  voidedAt  DateTime?
-  ipAddress String?
-  createdAt DateTime   @default(now())
-
-  @@index([phone, createdAt])
-  @@index([expiresAt])
 }
 
 model RateLimitCounter {

@@ -33,7 +33,7 @@ export function AuthSplitShell({ children }: { children: React.ReactNode }) {
                   <CheckCircleIcon size={20} />
                 </span>
                 <span className="type-body-s" style={{ color: "var(--hero-soft)" }}>
-                  تفعيل فوري بكود واتساب دون انتظار مراجعة يدوية
+                  إنشاء الحساب والدخول فورًا دون انتظار مراجعة يدوية
                 </span>
               </div>
               <div className="flex items-start gap-3">
